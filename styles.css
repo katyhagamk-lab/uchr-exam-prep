@@ -862,3 +862,67 @@ body { font-size: 16px; letter-spacing: .003em; }
 .exam-start.glow .mode:has(input:checked) { background: rgba(255,255,255,.3); border-color: #fff; }
 .exam-start.glow input { accent-color: #fff; }
 @media (max-width: 860px) { .exam-panel > .card:first-child { background: var(--white) !important; box-shadow: 0 6px 20px -8px rgba(0,0,0,.25); } .exam-panel > .card:first-child::before { display: none; } }
+
+/* ═══ Единая шапка: разделы, поиск, профиль, тема, настройки ═══ */
+.nav-seg a { padding: 9px 15px; }
+.nav-seg .cnt, .bottombar .cnt { display: inline-grid; place-items: center; margin-left: 6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #F0558C; color: #fff; font-size: 11px; font-weight: 600; line-height: 1; vertical-align: 1px; }
+.round.sm { width: 34px; height: 34px; } .round.sm svg { width: 16px; height: 16px; }
+.brand span { display: none; } .brand { margin-right: auto; }
+@media (max-width: 1180px) { .nav-seg a { padding: 9px 11px; font-size: 14.5px; } .shell > .top { gap: 12px; } .tools { gap: 8px; } }
+@media (max-width: 1000px) { .nav-seg a { padding: 8px 8px; font-size: 13.5px; } .hub-btn span { display: none; } .hub-btn { padding: 0; width: 44px; justify-content: center; } }
+.overlay { position: fixed; inset: 0; z-index: 60; background: rgba(226,226,225,.72); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); display: flex; justify-content: center; align-items: flex-start; padding: 7vh 16px 16px; animation: ovIn .16s ease; }
+:root[data-theme="dark"] .overlay { background: rgba(13,14,17,.72); }
+@keyframes ovIn { from { opacity: 0; } to { opacity: 1; } }
+.modal { width: min(720px, 100%); max-height: 84vh; display: flex; flex-direction: column; background: var(--white); color: var(--ink); border-radius: 30px; box-shadow: 0 24px 70px rgba(0,0,0,.16); overflow: hidden; }
+.modal input.search { border: 0; padding: 21px 26px; font-size: 21px; letter-spacing: -.022em; outline: 0; width: 100%; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); font-family: inherit; }
+.results { overflow: auto; padding: 8px; }
+.sr-note { padding: 14px 18px; margin: 0; font-size: 14px; color: var(--ink-2); }
+.res { display: block; padding: 12px 18px; border-radius: 16px; color: var(--ink); text-decoration: none; }
+.res:hover, .res.on, .res:focus-visible { background: var(--sunk); }
+.res b { font-weight: 500; display: block; letter-spacing: -.012em; }
+.res small { display: block; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.res span { font-size: 14px; color: var(--ink-2); display: block; line-height: 1.4; margin-top: 4px; }
+.res mark { background: var(--lime); color: #1B1C1F; border-radius: 4px; padding: 0 2px; }
+.modal-body { padding: 24px 26px; overflow: auto; }
+.mhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.mhead h2 { font-size: 26px; letter-spacing: -.03em; }
+.mhead .round { background: var(--sunk); box-shadow: none; }
+.settings-row { display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.settings-row:last-child { border-bottom: 0; }
+.sr-sub { font-size: 13.5px; color: var(--ink-2); margin-top: 2px; max-width: 46ch; }
+.mini-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--sunk); }
+.mini-seg button { border: 0; background: none; padding: 7px 14px; border-radius: 999px; font: inherit; font-size: 14px; color: var(--ink-2); cursor: pointer; }
+.mini-seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.pstats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 22px; }
+.ptile { background: var(--card); border-radius: 22px; padding: 16px 18px; display: grid; gap: 4px; }
+.ptile b { font-size: 28px; font-weight: 400; letter-spacing: -.03em; }
+.ptile span { font-size: 13.5px; color: var(--ink-2); }
+.sync-h { margin: 6px 2px 14px; } .sync-h h2 { font-size: 26px; } .sync-h p { margin: 6px 0 0; max-width: 70ch; }
+@media (max-width: 860px) {
+  .pstats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bottombar { overflow-x: auto; scrollbar-width: none; justify-content: flex-start; gap: 2px; }
+  .bottombar::-webkit-scrollbar { display: none; }
+  .bottombar a { flex: none; padding: 10px 12px; }
+  .overlay { padding: 10px; }
+  .modal { max-height: 92vh; border-radius: 24px; }
+  .modal input.search { font-size: 18px; padding: 18px 20px; }
+}
+@media (min-width: 861px) and (max-width: 960px) { .shell { padding-left: 20px; padding-right: 20px; } .nav-seg a { padding: 8px 6px; font-size: 13px; } .tools { gap: 6px; } .shell > .top { gap: 8px; } }
+
+/* шапка: точки перестройки */
+@media (max-width: 1270px) { .nav-seg a { padding: 9px 11px; font-size: 14.5px; } .shell > .top { gap: 12px; } .tools { gap: 8px; } }
+@media (max-width: 1100px) { .nav-seg a { padding: 8px 8px; font-size: 13.5px; } .hub-btn span { display: none; } .hub-btn { padding: 0; width: 44px; justify-content: center; } }
+@media (min-width: 861px) and (max-width: 960px) { .shell { padding-left: 20px; padding-right: 20px; } .nav-seg a { padding: 8px 6px; font-size: 13px; } .tools { gap: 6px; } .shell > .top { gap: 8px; } }
+
+/* до 960 пикселей — нижняя панель разделов, как на телефоне */
+@media (max-width: 960px) {
+  .shell { padding-bottom: 112px; }
+  .top .nav-seg { display: none; }
+  .hub-btn span { display: none; } .hub-btn { padding: 0; width: 44px; justify-content: center; }
+  .tools { margin-left: auto; }
+  .bottombar { display: flex; position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 40; background: rgba(255,255,255,.86); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-radius: 999px; padding: 5px; gap: 2px; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; box-shadow: 0 8px 30px rgba(0,0,0,.14); max-width: 760px; margin: 0 auto; }
+  :root[data-theme="dark"] .bottombar { background: rgba(28,29,34,.86); }
+  .bottombar::-webkit-scrollbar { display: none; }
+  .bottombar a { position: relative; flex: 1 0 auto; text-align: center; padding: 10px 12px; font-size: 12.5px; letter-spacing: -.01em; border-radius: 999px; color: var(--ink-2); text-decoration: none; white-space: nowrap; }
+  .bottombar a.on { background: var(--ink); color: var(--bg); }
+}
