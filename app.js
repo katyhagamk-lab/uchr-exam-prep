@@ -43,6 +43,9 @@ TOPICS.forEach(function (t, ti) {
 /* Пояснения к каждому варианту ответа (data/ox-*.js): ключ — текст вопроса. */
 const OX = window.OX || {};
 ALLQ.forEach(function (q) { if (!q.ox && q.o && OX[q.q] && OX[q.q].length === q.o.length) q.ox = OX[q.q]; });
+/* Привязка задания к разделу теории (data/th-*.js): текст задания → часть заголовка раздела. */
+const TH = window.TH || {};
+ALLQ.forEach(function (q) { if (TH[q.q]) q.th = TH[q.q]; });
 const PASTQ = ALLQ.filter(function (q) { return q.src === 'past'; }).sort(function (a, b) { return a.test - b.test || a.num - b.num; });
 const LEAKQ = ALLQ.filter(function (q) { return q.src === 'leak'; }).sort(function (a, b) { return a.ex - b.ex; });
 const LISTQ = ALLQ.filter(function (q) { return q.src === 'list'; }).sort(function (a, b) { return a.list - b.list; });
