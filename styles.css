@@ -282,7 +282,8 @@ a:hover .go { transform: rotate(45deg); }
 .tsec h2 { font-size: 21px; margin-bottom: 12px; }
 .simple { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; padding: 12px 14px; border-radius: 18px; background: color-mix(in srgb, var(--lime) 45%, var(--card-solid)); color: var(--ink); margin-bottom: 14px; font-size: 14.5px; }
 .simple b { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: var(--pill); color: var(--pill-ink); }
-.tsec .body { max-width: 72ch; overflow-x: auto; }
+.tsec .body { overflow-x: visible; }
+.tsec .body > p, .tsec .body > ul, .tsec .body > ol { max-width: 72ch; }
 .tsec .body ul, .tsec .body ol { padding-left: 20px; margin: 6px 0 12px; }
 .tsec .body li { margin-bottom: 5px; }
 .tsec .body li::marker { color: var(--ink-3); }
@@ -719,7 +720,7 @@ details.more[open] summary { margin-bottom: 12px; }
 /* Телефон: длинные слова и широкие таблицы теории не раздвигают экран */
 .theory, .theory > *, .tsec, .tsec .body { min-width: 0; }
 .tsec, .thbox, .fb, .qcard { overflow-wrap: anywhere; }
-.tsec .body .tbl, .thbox .tbl, .fb .tbl { display: block; overflow-x: auto; }
+/* таблицы теории: обёртка прокручивается, сама таблица остаётся таблицей */
 
 /* верхнее меню: мягкое затухание у края, когда есть что прокрутить */
 .pills.fade-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
@@ -926,3 +927,91 @@ body { font-size: 16px; letter-spacing: .003em; }
   .bottombar a { position: relative; flex: 1 0 auto; text-align: center; padding: 10px 12px; font-size: 12.5px; letter-spacing: -.01em; border-radius: 999px; color: var(--ink-2); text-decoration: none; white-space: nowrap; }
   .bottombar a.on { background: var(--ink); color: var(--bg); }
 }
+
+/* ── правки 21.12: таблицы ───────────────────────── */
+.tbl-wrap { overflow-x: auto; margin: 12px 0 16px; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--card-solid); -webkit-overflow-scrolling: touch; }
+.tbl-wrap .tbl { display: table; width: 100%; margin: 0; border-collapse: collapse; font-size: 14px; line-height: 1.45; }
+.tbl-wrap .tbl th { background: var(--sunk); color: var(--ink); font-weight: 600; font-size: 13px; text-align: left; vertical-align: bottom; padding: 10px 12px; border-bottom: 1px solid var(--line-strong); }
+.tbl-wrap .tbl td { padding: 10px 12px; vertical-align: top; text-align: left; border-bottom: 1px solid var(--line); min-width: 120px; overflow-wrap: normal; word-break: normal; hyphens: manual; }
+.tbl-wrap .tbl td:first-child { font-weight: 600; min-width: 110px; }
+.tbl-wrap .tbl tr:nth-child(even) td { background: color-mix(in srgb, var(--sunk) 60%, transparent); }
+.tbl-wrap .tbl tr:last-child td { border-bottom: 0; }
+.tsec .body, .thbox .body { line-height: 1.6; }
+
+/* ── варианты: пояснение при наведении ───────────── */
+.opt { position: relative; }
+.opt.locked { cursor: help; }
+.opt .otx { min-width: 0; }
+.opt .oexp { display: none; grid-column: 1 / -1; position: absolute; left: 10px; right: 10px; top: calc(100% + 6px); z-index: 30; padding: 11px 14px; border-radius: 14px; font-size: 13.5px; line-height: 1.45; background: var(--card-solid); color: var(--ink); border: 1px solid var(--line-strong); box-shadow: 0 14px 40px rgba(0,0,0,.18); text-align: left; }
+.opt .oexp b { display: block; font-size: 12px; font-weight: 700; margin-bottom: 3px; }
+.opt .oexp.ok b { color: var(--ok); } .opt .oexp.bad b { color: var(--bad); }
+.opt.locked:hover .oexp, .opt.locked:focus-visible .oexp { display: block; }
+.opt.locked:hover { z-index: 31; }
+.opt.showx .oexp { display: block; position: static; box-shadow: none; margin-top: 4px; }
+@media (hover: none) { .opt.locked .oexp { display: block; position: static; box-shadow: none; margin-top: 4px; } }
+.ohint { font-size: 13px; color: var(--ink-2); padding: 8px 12px; border-radius: 12px; background: var(--card-solid); }
+@media (hover: none) { .ohint { display: none; } }
+.pretheory .thbox { margin: 0; }
+
+/* ── курс ────────────────────────────────────────── */
+.chead .kick { font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
+.chead h1 { font-size: clamp(24px, 3.2vw, 34px); }
+.stepper { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+.stepper a { min-width: 34px; height: 34px; padding: 0 10px; display: inline-grid; place-items: center; border-radius: 999px; font-size: 13px; font-weight: 600; text-decoration: none; color: var(--ink-2); background: var(--card); border: 1px solid var(--line-strong); font-variant-numeric: tabular-nums; }
+.stepper a.done { background: var(--lime); color: var(--lime-ink); border-color: transparent; }
+.stepper a.cur { background: var(--pill); color: var(--pill-ink); border-color: transparent; }
+.stepper a.tr { padding: 0 14px; }
+.cstep .theory { max-width: 920px; }
+.csec h2 { font-size: 22px; }
+.practice { max-width: 920px; margin: 22px 0 8px; }
+.phead { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 0 4px 10px; }
+.phead h2 { font-size: 22px; }
+.clist { display: grid; gap: 10px; }
+.ctopic { padding: 6px; }
+.ctopic > summary { list-style: none; display: grid; grid-template-columns: 40px minmax(0, 1fr) 120px; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 20px; cursor: pointer; }
+.ctopic > summary::-webkit-details-marker { display: none; }
+.ctopic > summary:hover { background: var(--sunk); }
+.ctopic .n { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600; background: var(--sunk); }
+.ctopic.done .n { background: var(--lime); color: var(--lime-ink); }
+.ctopic .t { font-size: 15px; line-height: 1.3; } .ctopic .t .chip { margin-left: 6px; padding: 2px 8px; font-size: 11px; vertical-align: 2px; }
+.ctopic .m { font-size: 12.5px; color: var(--ink-3); margin-top: 3px; }
+.cbar { height: 6px; border-radius: 99px; background: var(--sunk); overflow: hidden; } .cbar i { display: block; height: 100%; background: var(--lime); }
+.csteps { list-style: none; margin: 4px 0 6px; padding: 0 8px 0 64px; display: grid; gap: 2px; }
+.csteps a { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px 10px; border-radius: 14px; text-decoration: none; }
+.csteps a:hover { background: var(--sunk); }
+.csteps .sn { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; border: 1px solid var(--line-strong); }
+.csteps .sn svg { width: 15px; height: 15px; }
+.csteps b { display: block; font-weight: 500; font-size: 14px; line-height: 1.3; }
+.csteps small { display: block; font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+.csteps li.done .sn { background: var(--lime); color: var(--lime-ink); border-color: transparent; }
+.csteps li.now .sn { background: var(--pill); color: var(--pill-ink); border-color: transparent; }
+.csteps li.now a { background: var(--sunk); }
+@media (max-width: 700px) { .ctopic > summary { grid-template-columns: 36px minmax(0, 1fr); } .cbar { grid-column: 1 / -1; } .csteps { padding-left: 8px; } }
+
+/* ── ошибки ─────────────────────────────────────── */
+.etabs { display: flex; flex-wrap: wrap; margin: 4px 0 12px; }
+.erow .r { font-size: 13px; }
+
+/* ── вопросы к экзамену: карточка ───────────────── */
+.qdeck { display: grid; gap: 16px; padding: 26px; max-width: 920px; }
+.qdeck.known { box-shadow: inset 0 0 0 2px var(--lime); }
+.qdeck .qmeta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.qdeck .dq { font-size: clamp(20px, 2.4vw, 26px); line-height: 1.3; font-weight: 500; }
+.dmodel { display: grid; gap: 8px; padding: 16px 18px; border-radius: 20px; background: var(--sunk); font-size: 14.5px; line-height: 1.55; }
+.dmodel p { margin: 0; } .dmodel .keys { margin: 0; padding-left: 18px; font-size: 14px; }
+.dbtns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+.qjump { margin-top: 6px; } .qjump summary { cursor: pointer; font-size: 14px; color: var(--ink-2); }
+.qjump .progress-dots { margin-top: 10px; }
+.qjump .progress-dots a { display: inline-grid; place-items: center; min-width: 30px; height: 30px; border-radius: 9px; font-size: 12px; text-decoration: none; border: 1px solid var(--line-strong); color: var(--ink-2); background: var(--card); }
+.qjump .progress-dots a.ok { background: var(--lime); color: var(--lime-ink); border-color: transparent; }
+.qjump .progress-dots a.bad { border-color: var(--bad); color: var(--bad); }
+.qjump .progress-dots a.cur { background: var(--pill); color: var(--pill-ink); border-color: transparent; }
+
+/* ── оценка за экзамен ──────────────────────────── */
+.gradebig { display: flex; align-items: flex-end; gap: 16px; margin: 6px 0 10px; }
+.gradebig .big { font-size: 104px; line-height: .85; } .gradebig .big small { font-size: 36px; opacity: .6; }
+.gradebig .glbl { font-size: 15px; color: var(--ink-2); padding-bottom: 8px; }
+.lastgrade { display: flex; align-items: flex-end; gap: 14px; margin: 10px 0 8px; font-size: 14px; color: var(--ink-2); }
+.lastgrade .big { font-size: 56px; line-height: .9; color: var(--ink); } .lastgrade .big small { font-size: 22px; opacity: .6; }
+.chip.past { background: var(--teach-bg); color: var(--teach-ink); }
+.csec.solo > h2 { display: none; }
