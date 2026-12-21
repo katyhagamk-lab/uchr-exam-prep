@@ -3,7 +3,13 @@
 
 /* ── данные ──────────────────────────────────────── */
 const TOPICS = window.TOPICS;
-const DEF_P = { single: 1, multi: 2, match: 2, order: 2, fill: 1, open: 3 };
+const DEF_P = { single: 1, multi: 2, match: 3, order: 2, fill: 1, open: 3 };
+/* Время показа задания на экране и частичные баллы — по правилам экзамена. */
+const SLOT = { single: 60, fill: 60, multi: 90, match: 180, order: 90, open: 360 };
+function slotOf(q) { return SLOT[q.t] || 60; }
+function slotTxt(q) { const m = slotOf(q) / 60; return String(m).replace('.', ',') + ' мин'; }
+function examMin(qs) { return Math.round(qs.reduce(function (a, q) { return a + slotOf(q); }, 0) / 60); }
+function ptsTxt(n) { return fmt(n) + ' ' + plural(n, 'балл', 'балла', 'баллов'); }
 const SRC = { leak: 'Слив экзамена', past: 'Слив прошлых лет', list: 'Вопрос к экзамену', mine: 'Не слив', case: 'Мини-кейс', test: 'Тест группы' };
 const SRC_LONG = {
   leak: 'Задание с экзамена другой группы (фото экрана). Ответ проверен по материалам курса',
@@ -41,7 +47,7 @@ const PASTQ = ALLQ.filter(function (q) { return q.src === 'past'; }).sort(functi
 const LEAKQ = ALLQ.filter(function (q) { return q.src === 'leak'; }).sort(function (a, b) { return a.ex - b.ex; });
 const LISTQ = ALLQ.filter(function (q) { return q.src === 'list'; }).sort(function (a, b) { return a.list - b.list; });
 const QBY = {}; ALLQ.forEach(function (q) { QBY[q.id] = q; });
-window.__uchr = { ALLQ: ALLQ, TOPICS: TOPICS }; // для автопроверки платформы
+window.__uchr = { ALLQ: ALLQ, TOPICS: TOPICS, renderQ: renderQ, ex: function () { return EX; } }; // для автопроверки платформы
 const TBY = {}; TOPICS.forEach(function (t) { TBY[t.id] = t; });
 
 /* ── состояние (localStorage) ────────────────────── */
@@ -409,8 +415,10 @@ function viewHome() {
       '</div>' +
       '<section class="card chartcard"><div class="head"><div class="ttl"><span class="ic">' + ico('chart') + '</span><h2>Верно по темам</h2></div><span class="chip out">% решённых</span></div>' + barsChart(TBY[(cur && cur.topics) ? cur.topics[0] : nextTopic().id] || nextTopic()) + '</section>' +
       '<section class="card chartcard line"><div class="head"><div class="ttl"><span class="ic">' + ico('exam') + '</span><h2>Пробные экзамены</h2></div>' + (S.exams.length ? '<a class="btn ghost" href="#exam">Ещё попытка</a>' : '') + '</div>' + lineChart() + '</section>' +
-      '<section class="card glow green"><h2>Как устроен экзамен</h2><div class="mini-tbl"><span>Когда</span><span>22 декабря, 13:00</span><span>Формат</span><span>письменно, в аудитории: ответы — в бланк</span><span>Вес в итоговой оценке</span><span>40%, блокирующий</span><span>Задания</span><span>показывают на экране по одному, без возврата</span><span>У другой группы</span><span>26 заданий</span><span>Типы</span><span>один ответ, несколько, соответствие, вписать термин; мини-кейс — всего один</span></div>' +
-        '<p class="muted" style="font-size:13px;margin:12px 0 0">Задание показывают один раз, вернуться к нему нельзя — поэтому ответ нужно узнавать сразу. Слив — задания другой группы с фото экрана, их ответы проверены по материалам. Всё остальное на платформе — не слив: составлено по материалам курса в том же формате.</p></section>' +
+      '<section class="card glow green"><h2>Как устроен экзамен</h2><div class="mini-tbl"><span>Когда</span><span>22 декабря, 13:00 · 45 минут</span><span>Где</span><span>4309 — группы 1, 2 · 5105 — группы 3–5</span><span>Вес в итоговой оценке</span><span>40%, блокирующий</span><span>У другой группы</span><span>' + LEAKQ.length + ' заданий · ' + LEAKQ.reduce(function (a, q) { return a + q.pts; }, 0) + ' баллов</span></div>' +
+        '<div class="tbl-wrap"><table class="tbl"><tr><th>Тип задания</th><th>На экране</th><th>Баллы</th></tr><tr><td>Один ответ</td><td>1 мин</td><td>1</td></tr><tr><td>Краткий ответ словосочетанием</td><td>1 мин</td><td>1</td></tr><tr><td>Несколько ответов</td><td>1,5 мин</td><td>2; одна ошибка или пропуск — 1</td></tr><tr><td>Соответствие</td><td>3 мин</td><td>3; одна ошибка — 2, две — 1, три — 0</td></tr><tr><td>Мини-кейс, всего один</td><td>6 мин</td><td>до 3, по полноте и точности</td></tr></table></div>' +
+        '<p class="muted" style="font-size:13px;margin:0">Задание показывают на экране один раз, без повтора. Без материалов и телефонов (closed book), за нарушение — 0 за экзамен. С собой одна ручка и вода, ответы пишут в выданный бланк, черновик не нужен. При входе — карточка-пропуск, верхняя одежда — в гардероб. Запускают за 10 минут до начала, опоздавшим время не продлевают.</p>' +
+        '<p class="faint" style="font-size:12.5px;margin:10px 0 0">Слив — задания другой группы с фото экрана, их ответы проверены по материалам. Всё остальное на платформе — не слив: составлено по материалам курса в том же формате.</p></section>' +
     '</div></div>';
 }
 let sprintTick;
@@ -486,7 +494,11 @@ function renderQ(host, q, opts) {
     function paint() { btns.forEach(function (x, k) { const on = sel.has(order[k]); x.classList.toggle('sel', on); x.setAttribute('aria-checked', on); }); }
     paint();
     ready = function () { return sel.size > 0; };
-    getRes = function () { const ok = sel.size === ans.length && ans.every(function (a) { return sel.has(a); }); return { ok: ok, score: ok ? q.pts : 0, state: { order: order, sel: Array.from(sel) } }; };
+    getRes = function () {
+      let err = 0; sel.forEach(function (x) { if (ans.indexOf(x) < 0) err++; }); ans.forEach(function (a) { if (!sel.has(a)) err++; });
+      const ok = !err; const sc = ok ? q.pts : multi ? Math.max(0, q.pts - err) : 0;
+      return { ok: ok, score: sc, part: multi && !ok ? (err === 1 ? 'одна ошибка' : 'ошибок: ' + err) + ' · ' + ptsTxt(sc) + ' из ' + q.pts : '', state: { order: order, sel: Array.from(sel) } };
+    };
     reveal = function () {
       btns.forEach(function (x, k) {
         const oi = order[k]; const isA = ans.indexOf(oi) >= 0; const mine = sel.has(oi);
@@ -527,7 +539,8 @@ function renderQ(host, q, opts) {
     ready = function () { return vals.every(Boolean); };
     getRes = function () {
       const hits = vals.filter(function (v, i) { return matchOk(q.pairs[i], v); }).length; const ok = hits === q.pairs.length;
-      return { ok: ok, score: ok ? q.pts : 0, part: hits + ' из ' + q.pairs.length + ' пар', state: { ropts: ropts, vals: vals.slice() } };
+      const sc = Math.max(0, q.pts - (q.pairs.length - hits));
+      return { ok: ok, score: sc, part: hits + ' из ' + q.pairs.length + ' пар' + (ok ? '' : ' · ' + ptsTxt(sc) + ' из ' + q.pts), state: { ropts: ropts, vals: vals.slice() } };
     };
     reveal = function () {
       hint.remove(); pool.remove();
@@ -634,7 +647,10 @@ function renderQ(host, q, opts) {
     reveal(); feedback(res, true); L.innerHTML = ''; checkBtn.remove();
     opts.onAnswer && opts.onAnswer(res, true); nextBtn();
   };
-  return { reveal: function (res) { checked = true; reveal(); feedback(res, false); L.innerHTML = ''; R.innerHTML = ''; } };
+  return {
+    reveal: function (res) { checked = true; reveal(); feedback(res, false); L.innerHTML = ''; R.innerHTML = ''; },
+    timeUp: function () { if (checked) return; checked = true; const r = getRes(); if (ready() || r.score > 0) opts.onAnswer && opts.onAnswer(r); else opts.onSkip && opts.onSkip(); }
+  };
 }
 
 document.addEventListener('keydown', function (e) {
@@ -850,7 +866,7 @@ function lstate(d, part) { return d ? 'done' : part ? 'part' : ''; }
 
 /* ── страница курса (как курс финучёта) ── */
 function drillBest(tp) { const d = (S.drill || {})[tp] || {}; return d.best || 0; }
-const DRILL = [['single', 'Один ответ', 'Выбрать единственный верный вариант'], ['multi', 'Несколько ответов', 'Обычно верных 2–4: проверяй каждый вариант отдельно'], ['match', 'Соответствие', 'Связать понятия с определениями, авторов с моделями'], ['fill', 'Вписать термин', 'Самое трудное на письменном экзамене: термин по определению']];
+const DRILL = [['single', 'Один ответ', '1 минута на экране · 1 балл'], ['multi', 'Несколько ответов', '1,5 минуты · 2 балла, одна ошибка или пропуск — 1 балл. Проверяй каждый вариант отдельно'], ['match', 'Соответствие', '3 минуты · 3 балла, каждая ошибка — минус балл. Понятия с определениями, авторы с моделями'], ['fill', 'Вписать термин', '1 минута · 1 балл. Краткий ответ словосочетанием: термин по определению']];
 const DRILL_GOAL = 8;
 function examBest(mode) { return (S.exams || []).filter(function (e) { return (e.mode || 'leak') === mode; }).reduce(function (m, e) { return Math.max(m, gradeOf(e.pct).n); }, 0); }
 function viewCourse() {
@@ -876,9 +892,9 @@ function viewCourse() {
       const ts = CO.filter(function (t) { return tierOf(t) === tr[0]; }); const dn = ts.filter(function (t) { return topicCourse(t).all; }).length;
       return '<div class="sechead"><div><span class="chip ' + (tr[0] === 1 ? 'lime' : '') + '">' + tr[1] + '</span><h2>' + tr[2] + '</h2><p class="muted">' + tr[3] + '</p></div><span class="faint">' + dn + ' из ' + ts.length + '</span></div>' + ts.map(card).join('');
     }).join('') +
-    '<div class="sechead"><div><span class="chip">по типу задания</span><h2>Тренажёры по типу задания</h2><p class="muted">На экзамене 26 заданий четырёх типов и один мини-кейс. Тренажёр даёт задания одного типа из всех тем, сначала нерешённые. Цель — ' + DRILL_GOAL + ' верных подряд.</p></div></div>' +
+    '<div class="sechead"><div><span class="chip">по типу задания</span><h2>Тренажёры по типу задания</h2><p class="muted">На экзамене задания четырёх типов и один мини-кейс. Тренажёр даёт задания одного типа из всех тем, сначала нерешённые. Цель — ' + DRILL_GOAL + ' верных подряд.</p></div></div>' +
     '<div class="trgrid">' + DRILL.map(function (d) { const n = ALLQ.filter(function (q) { return q.t === d[0]; }).length, b = drillBest(d[0]), ok = b >= DRILL_GOAL; return '<a class="card tr" href="#drill/' + d[0] + '"><span class="chip ' + (ok ? 'lime' : '') + '">' + (ok ? 'пройдено' : 'лучшая серия ' + b + ' из ' + DRILL_GOAL) + '</span><h3>' + d[1] + '</h3><p>' + d[2] + '</p><small class="faint">' + n + ' ' + plural(n, 'задание', 'задания', 'заданий') + ' · верно ' + solved(ALLQ.filter(function (q) { return q.t === d[0]; })) + '</small></a>'; }).join('') + '</div>' +
-    '<div class="sechead"><div><span class="chip">финиш</span><h2>Проверка на время</h2><p class="muted">45 минут, задания по одному без возврата, как на экзамене. Цель — от 8 из 10.</p></div></div>' +
+    '<div class="sechead"><div><span class="chip">финиш</span><h2>Проверка на время</h2><p class="muted">Как на экзамене: у каждого задания своё время на экране (от 1 до 6 минут), без возврата. Цель — от 8 из 10.</p></div></div>' +
     '<div class="trgrid">' + [['leak', 'Вариант другой группы', 'все 26 заданий слива в том же порядке'], ['past', 'Слив прошлых лет', '25 случайных вопросов тестов прошлых лет и мини-кейс'], ['new', 'Новый вариант', 'каждый раз новые задания в формате экзамена']].map(function (m) { const b = examBest(m[0]); return '<a class="card tr" href="#exam" data-exmode="' + m[0] + '"><span class="chip ' + (b >= 8 ? 'lime' : '') + '">' + (b >= 8 ? 'пройдено · ' + b + '/10' : b ? 'лучшая ' + b + '/10 · цель 8' : 'цель 8 из 10') + '</span><h3>' + m[1] + '</h3><p>' + m[2] + '</p></a>'; }).join('') + '</div></div>';
 }
 function bindCourse() { document.getElementById('main').querySelectorAll('[data-exmode]').forEach(function (a) { a.addEventListener('click', function () { S.exPref = { mode: a.dataset.exmode, strict: (S.exPref || {}).strict !== false }; save(); }); }); }
@@ -1050,21 +1066,21 @@ function restoreExam() {
   if (EX || !S.exam) return;
   const qs = S.exam.ids.map(function (id) { return QBY[id]; });
   if (qs.some(function (q) { return !q; })) { S.exam = null; save(); return; }
-  EX = { qs: qs, ans: S.exam.ans || {}, draft: S.exam.draft || {}, i: S.exam.i || 0, t0: S.exam.t0, mode: S.exam.mode, strict: !!S.exam.strict, done: false };
+  EX = { qs: qs, ans: S.exam.ans || {}, draft: S.exam.draft || {}, i: S.exam.i || 0, t0: S.exam.t0, ts: S.exam.ts, tsFor: S.exam.tsFor, mode: S.exam.mode, strict: !!S.exam.strict, done: false };
 }
-function persistExam() { if (!EX || EX.done) return; S.exam = { ids: EX.qs.map(function (q) { return q.id; }), ans: EX.ans, draft: EX.draft, i: EX.i, t0: EX.t0, mode: EX.mode, strict: EX.strict }; save(); }
+function persistExam() { if (!EX || EX.done) return; S.exam = { ids: EX.qs.map(function (q) { return q.id; }), ans: EX.ans, draft: EX.draft, i: EX.i, t0: EX.t0, ts: EX.ts, tsFor: EX.tsFor, mode: EX.mode, strict: EX.strict }; save(); }
 function viewExam() {
   restoreExam();
   if (EX && !EX.done) return '<div class="view" id="examroot"></div>';
   const last = S.exams.slice(-5).reverse();
-  return '<div class="view"><div class="grid2"><div class="card glow green bigcard exam-start"><div><h1>Пробный экзамен</h1><p class="muted" style="margin-top:12px;max-width:50ch">26 заданий за 45 минут, как у другой группы: 11 с одним ответом, 8 с несколькими, 2 на соответствие, 4 «впишите термин» и всего один мини-кейс. В конце — баллы, оценка из 10 и разбор.</p></div>' +
+  return '<div class="view"><div class="grid2"><div class="card glow green bigcard exam-start"><div><h1>Пробный экзамен</h1><p class="muted" style="margin-top:12px;max-width:50ch">Как на экзамене: задание на экране своё время, потом сразу следующее, без повтора. Один ответ и краткий ответ — 1 минута, несколько ответов — 1,5 минуты, соответствие — 3 минуты, мини-кейс — 6 минут. В конце — баллы, оценка из 10 и разбор.</p></div>' +
     '<div class="exam-modes" role="radiogroup" aria-label="Вариант">' +
-      '<label class="mode"><input type="radio" name="mode" value="leak"' + ((S.exPref || {}).mode !== 'new' ? ' checked' : '') + '><span><b>Вариант другой группы</b><small>все ' + LEAKQ.length + ' заданий слива в том же порядке</small></span></label>' +
+      '<label class="mode"><input type="radio" name="mode" value="leak"' + ((S.exPref || {}).mode !== 'new' ? ' checked' : '') + '><span><b>Вариант другой группы</b><small>все ' + LEAKQ.length + ' заданий слива в том же порядке · ' + examMin(LEAKQ) + ' мин</small></span></label>' +
       '<label class="mode"><input type="radio" name="mode" value="past"' + ((S.exPref || {}).mode === 'past' ? ' checked' : '') + '><span><b>Слив прошлых лет</b><small>25 случайных вопросов из ' + PASTQ.length + ' + один мини-кейс</small></span></label>' +
       '<label class="mode"><input type="radio" name="mode" value="new"' + ((S.exPref || {}).mode === 'new' ? ' checked' : '') + '><span><b>Новый вариант</b><small>26 заданий в том же формате, каждый раз новые: задания по темам и слив прошлых лет вперемешку</small></span></label>' +
     '</div>' +
-    '<label class="mode strict"><input type="checkbox" id="strict"' + ((S.exPref || {}).strict === false ? '' : ' checked') + '><span><b>Как на экзамене: без возврата</b><small>задание показывают один раз; пропущенное засчитывается как ноль</small></span></label>' +
-    '<ul class="muted" style="padding-left:18px;margin:0;font-size:14px"><li>45 минут — примерно 1 минута 45 секунд на задание.</li><li>Если закроешь вкладку, попытка продолжится с того же места.</li><li>Задания с ошибками попадут в «Ошибки», а неотвеченные — нет.</li></ul>' +
+    '<label class="mode strict"><input type="checkbox" id="strict"' + ((S.exPref || {}).strict === false ? '' : ' checked') + '><span><b>Как на экзамене: время на каждое задание</b><small>вышло время — показываю следующее, вернуться нельзя; что успела отметить, засчитывается</small></span></label>' +
+    '<ul class="muted" style="padding-left:18px;margin:0;font-size:14px"><li>Без галочки — 45 минут на весь вариант и можно возвращаться к заданиям.</li><li>Можно ответить раньше: тогда сразу следующее задание. На самом экзамене задание висит всё отведённое время.</li><li>Если закроешь вкладку, попытка продолжится с того же места.</li><li>Задания с ошибками попадут в «Ошибки», а неотвеченные — нет.</li></ul>' +
     '<div><button type="button" class="btn pri" id="start">Начать экзамен ' + ico('arrow') + '</button></div></div>' +
     '<div class="card chartcard line"><div class="head"><div class="ttl"><span class="ic">' + ico('trend') + '</span><h2>Прошлые попытки</h2></div></div>' + (last.length ? '<div class="lastgrade"><span class="thin big">' + gradeOf(last[0].pct).n + '<small>/10</small></span><span>оценка за последнюю попытку<br><b>' + fmt(last[0].score) + ' из ' + last[0].max + ' баллов</b> · ' + gradeOf(last[0].pct).t + '</span></div>' + lineChart() + '<div class="tbl-wrap"><table class="tbl"><tr><th>Когда</th><th>Вариант</th><th>Баллы</th><th>Оценка</th></tr>' + last.map(function (e) { return '<tr><td>' + esc(e.date) + '</td><td>' + modeName(e.mode) + '</td><td class="num">' + fmt(e.score) + ' / ' + e.max + ' (' + e.pct + '%)</td><td><b>' + gradeOf(e.pct).n + ' из 10</b></td></tr>'; }).join('') + '</table></div>' : '<p class="muted" style="margin-top:10px">Попыток пока нет. Первая попытка до конца теории — нормально: ошибки покажут, куда смотреть.</p>') + '</div></div></div>';
 }
@@ -1083,7 +1099,8 @@ function examStep() {
   const N = EX.qs.length;
   if (EX.i >= N) return finishExam();
   const q = EX.qs[EX.i]; const answered = Object.keys(EX.ans).length;
-  root.innerHTML = '<div class="exam-grid"><div class="qhost"></div><aside class="exam-panel"><div class="card glow orange"><div class="faint" style="font-size:13px">Осталось</div><div class="timer" id="timer"></div><div class="bar" style="margin-top:14px"><i style="width:' + Math.round((EX.strict ? EX.i : answered) / N * 100) + '%"></i></div><div class="faint num" style="font-size:13px;margin-top:6px">' + (EX.strict ? 'Задание ' + (EX.i + 1) + ' из ' + N + ' · без возврата' : 'Отвечено ' + answered + ' из ' + N) + '</div></div>' +
+  if (EX.strict && EX.tsFor !== EX.i) { EX.ts = Date.now(); EX.tsFor = EX.i; persistExam(); }
+  root.innerHTML = '<div class="exam-grid"><div class="qhost"></div><aside class="exam-panel"><div class="card glow orange"><div class="faint" style="font-size:13px">' + (EX.strict ? TYPE_NAME[q.t] + ' · ' + slotTxt(q) + ' на экране' : 'Осталось') + '</div><div class="timer" id="timer"></div>' + (EX.strict ? '<div class="faint num" id="tall" style="font-size:13px;margin-top:6px"></div>' : '') + '<div class="bar" style="margin-top:14px"><i style="width:' + Math.round((EX.strict ? EX.i : answered) / N * 100) + '%"></i></div><div class="faint num" style="font-size:13px;margin-top:6px">' + (EX.strict ? 'Задание ' + (EX.i + 1) + ' из ' + N + ' · без возврата' : 'Отвечено ' + answered + ' из ' + N) + '</div></div>' +
     '<div class="card"><div class="progress-dots">' + EX.qs.map(function (x, k) { const cls = (EX.ans[x.id] ? 'ans' : '') + (k === EX.i ? ' cur' : ''); return EX.strict ? '<span class="pd ' + cls + (k < EX.i && !EX.ans[x.id] ? ' miss' : '') + '" aria-hidden="true">' + (k + 1) + '</span>' : '<button type="button" data-k="' + k + '" class="' + cls + '" aria-label="Задание ' + (k + 1) + '">' + (k + 1) + '</button>'; }).join('') + '</div><button type="button" class="btn pri" id="finish" style="width:100%;margin-top:14px">Завершить</button></div></aside></div>';
   root.querySelectorAll('.progress-dots button').forEach(function (b) { b.onclick = function () { EX.i = +b.dataset.k; examStep(); }; });
   root.querySelector('#finish').onclick = function () {
@@ -1094,7 +1111,7 @@ function examStep() {
     const b = box.querySelectorAll('button'); b[0].onclick = finishExam; b[1].onclick = examStep; b[1].focus();
   };
   const pr = EX.ans[q.id] ? EX.ans[q.id].state : EX.draft[q.id];
-  renderQ(root.querySelector('.qhost'), q, {
+  EX.h = renderQ(root.querySelector('.qhost'), q, {
     exam: true, prior: pr || null,
     onDraft: function (s) { EX.draft[q.id] = s; persistExam(); },
     onAnswer: function (res) { EX.ans[q.id] = res; EX.i = EX.strict ? EX.i + 1 : nextOpen(EX.i); examStep(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
@@ -1107,7 +1124,16 @@ function nextOpen(i) { const N = EX.qs.length; for (let k = 1; k <= N; k++) { co
 let tickH;
 function tick() {
   clearInterval(tickH);
-  const paint = function () { const t = document.getElementById('timer'); if (!t || !EX || EX.done) { clearInterval(tickH); return; } const left = Math.max(0, EXAM_SEC - Math.floor((Date.now() - EX.t0) / 1000)); if (!left) { clearInterval(tickH); EX.timeout = true; finishExam(); return; } const m = Math.floor(left / 60), s = left % 60; t.innerHTML = dots(String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'), m + ' минут ' + s + ' секунд', true); };
+  const paint = function () { const t = document.getElementById('timer'); if (!t || !EX || EX.done) { clearInterval(tickH); return; }
+    if (EX.strict) {
+      const q = EX.qs[EX.i]; const lf = Math.max(0, slotOf(q) - Math.floor((Date.now() - EX.ts) / 1000));
+      if (!lf) { clearInterval(tickH); if (EX.h) EX.h.timeUp(); return; }
+      const all = lf + EX.qs.slice(EX.i + 1).reduce(function (a, x) { return a + slotOf(x); }, 0);
+      t.innerHTML = dots(Math.floor(lf / 60) + ':' + String(lf % 60).padStart(2, '0'), Math.floor(lf / 60) + ' минут ' + (lf % 60) + ' секунд', true);
+      const ta = document.getElementById('tall'); if (ta) ta.textContent = 'до конца варианта ' + Math.ceil(all / 60) + ' мин';
+      return;
+    }
+    const left = Math.max(0, EXAM_SEC - Math.floor((Date.now() - EX.t0) / 1000)); if (!left) { clearInterval(tickH); EX.timeout = true; finishExam(); return; } const m = Math.floor(left / 60), s = left % 60; t.innerHTML = dots(String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'), m + ' минут ' + s + ' секунд', true); };
   paint(); tickH = setInterval(paint, 1000);
 }
 function finishExam() {
@@ -1124,7 +1150,7 @@ function showResult() {
   const main = document.getElementById('main'); const R = EX.result; const g = gradeOf(R.pct);
   const byT = {}; EX.qs.forEach(function (q) { const k = q.topic.id; byT[k] = byT[k] || { s: 0, m: 0 }; byT[k].m += q.pts; const r = EX.ans[q.id]; if (r) byT[k].s += r.score; });
   const weak = Object.keys(byT).filter(function (k) { return byT[k].s / byT[k].m < .6; });
-  main.innerHTML = '<div class="view"><section class="result-hero"><div class="card glow ' + (R.pct >= 80 ? 'green' : R.pct >= 60 ? 'orange' : 'pink') + ' bigcard"><h1>Результат</h1><div class="gradebig"><span class="big thin" id="pctbig">' + g.n + '<small>/10</small></span><span class="glbl">примерная оценка<br>за экзамен</span></div><p id="pctline" style="margin:0;font-size:16px"><b class="num">' + fmt(R.score) + ' из ' + R.max + '</b> баллов (' + R.pct + '%) · <b>' + g.t + '</b>' + (R.min != null ? ' · ' + R.min + ' мин' : '') + (EX.timeout ? ' · время вышло' : '') + '</p><p class="faint" style="margin:8px 0 0;font-size:13px">Оценка = доля набранных баллов × 10, с округлением. Баллы за задание: один ответ и «впишите» — 1, несколько ответов и соответствие — 2, мини-кейс — 3.</p></div>' +
+  main.innerHTML = '<div class="view"><section class="result-hero"><div class="card glow ' + (R.pct >= 80 ? 'green' : R.pct >= 60 ? 'orange' : 'pink') + ' bigcard"><h1>Результат</h1><div class="gradebig"><span class="big thin" id="pctbig">' + g.n + '<small>/10</small></span><span class="glbl">примерная оценка<br>за экзамен</span></div><p id="pctline" style="margin:0;font-size:16px"><b class="num">' + fmt(R.score) + ' из ' + R.max + '</b> баллов (' + R.pct + '%) · <b>' + g.t + '</b>' + (R.min != null ? ' · ' + R.min + ' мин' : '') + (EX.timeout ? ' · время вышло' : '') + '</p><p class="faint" style="margin:8px 0 0;font-size:13px">Баллы — по правилам экзамена: один ответ и краткий ответ — 1; несколько ответов — 2 (одна ошибка или один пропущенный вариант — 1); соответствие — 3 (одна ошибка — 2, две — 1, три и больше — 0); мини-кейс — до 3. Официальная шкала перевода баллов в оценку приложена к программе учебной дисциплины, здесь её нет, поэтому оценка примерная: доля баллов × 10 с округлением.</p></div>' +
     '<div class="card"><h2>Что подтянуть</h2>' + (weak.length ? '<p class="muted" style="margin-top:8px">Темы, где меньше 60% баллов:</p><div class="btns" style="margin-top:10px">' + weak.map(function (k) { return '<a class="btn" href="#t/' + k + '">' + esc(TBY[k].short) + '</a>'; }).join('') + '</div>' : '<p class="muted" style="margin-top:8px">Слабых тем нет.</p>') + '<div class="btns" style="margin-top:18px"><button type="button" class="btn pri" id="again">Новая попытка</button><a class="btn ghost" href="#mistakes">Разобрать ошибки</a></div></div></section>' +
     '<section class="sec"><div class="head"><h2>Разбор</h2><span class="faint">открытые ответы можно переоценить</span></div><div class="review">' +
     EX.qs.map(function (q, k) { const r = EX.ans[q.id]; const cls = !r ? 'bad' : r.ok ? 'ok' : r.score > 0 ? 'part' : 'bad'; return '<div class="ritem ' + cls + '" data-k="' + k + '"><span class="n">' + (k + 1) + '</span><div><div style="font-size:14.5px">' + esc(q.t === 'fill' ? q.q.replace(/\{\d\}/g, '____') : q.q) + '</div><div class="chips" style="margin-top:6px">' + srcChip(q) + '<span class="chip">' + esc(q.topic.short) + '</span></div><details><summary>' + (r ? 'Мой ответ и правильный' : 'Без ответа — показать правильный') + '</summary><div class="rq"></div></details></div><span class="sc">' + fmt(r ? r.score : 0) + ' / ' + q.pts + '</span></div>'; }).join('') +
