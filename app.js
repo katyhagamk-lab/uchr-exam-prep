@@ -10,14 +10,15 @@ function slotOf(q) { return SLOT[q.t] || 60; }
 function slotTxt(q) { const m = slotOf(q) / 60; return String(m).replace('.', ',') + ' мин'; }
 function examMin(qs) { return Math.round(qs.reduce(function (a, q) { return a + slotOf(q); }, 0) / 60); }
 function ptsTxt(n) { return fmt(n) + ' ' + plural(n, 'балл', 'балла', 'баллов'); }
-const SRC = { leak: 'Слив экзамена', past: 'Слив прошлых лет', list: 'Вопрос к экзамену', mine: 'Не слив', case: 'Мини-кейс', test: 'Тест группы' };
+const SRC = { leak: 'Слив экзамена', past: 'Слив прошлых лет', list: 'Вопрос к экзамену', mine: 'Не слив', case: 'Мини-кейс', test: 'Тест группы', twin: 'Похоже на слив' };
 const SRC_LONG = {
   leak: 'Задание с экзамена другой группы (фото экрана). Ответ проверен по материалам курса',
   past: 'Слив прошлых лет: вопрос из тестов прошлых лет с засчитанным ответом. Где ключ не подтверждён — это сказано в разборе',
   list: 'Вопрос из официального списка вопросов к экзамену',
   mine: 'Не слив: составлено по материалам курса в формате экзамена',
   case: 'Мини-кейс в формате экзамена. Не слив: составлен по материалам курса',
-  test: 'Вопрос из теста, который собрала группа. Ответ проверен по материалам курса'
+  test: 'Вопрос из теста, который собрала группа. Ответ проверен по материалам курса',
+  twin: 'Похоже на задание слива: та же теория, другой пример. Не слив: составлено по материалам курса'
 };
 const TYPE_NAME = { single: 'Один ответ', multi: 'Несколько ответов', match: 'Соответствие', order: 'Порядок', fill: 'Впишите термин', open: 'Открытый' };
 const TYPE_HINT = {
@@ -26,7 +27,7 @@ const TYPE_HINT = {
 };
 TOPICS.sort(function (a, b) { return a.n - b.n; });
 /* Слив экзамена (LEAK) и тест группы (GROUPTEST) лежат отдельными файлами и вливаются в свои темы. */
-[].concat(window.LEAK || [], window.GROUPTEST || [], window.PAST || []).forEach(function (q) { const t = TOPICS.find(function (x) { return x.id === q.topic; }); if (t) t.qs.push(q); });
+[].concat(window.LEAK || [], window.GROUPTEST || [], window.PAST || [], window.TWIN || []).forEach(function (q) { const t = TOPICS.find(function (x) { return x.id === q.topic; }); if (t) t.qs.push(q); });
 /* id задания не зависит от порядка: прогресс не съедет, если в тему добавятся задания. */
 function hid(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
 const ALLQ = [];
@@ -48,6 +49,7 @@ const TH = window.TH || {};
 ALLQ.forEach(function (q) { if (TH[q.q]) q.th = TH[q.q]; });
 const PASTQ = ALLQ.filter(function (q) { return q.src === 'past'; }).sort(function (a, b) { return a.test - b.test || a.num - b.num; });
 const LEAKQ = ALLQ.filter(function (q) { return q.src === 'leak'; }).sort(function (a, b) { return a.ex - b.ex; });
+const TWINQ = ALLQ.filter(function (q) { return q.src === 'twin'; }).sort(function (a, b) { return a.of - b.of; });
 const LISTQ = ALLQ.filter(function (q) { return q.src === 'list'; }).sort(function (a, b) { return a.list - b.list; });
 const QBY = {}; ALLQ.forEach(function (q) { QBY[q.id] = q; });
 window.__uchr = { ALLQ: ALLQ, TOPICS: TOPICS, renderQ: renderQ, ex: function () { return EX; } }; // для автопроверки платформы
@@ -250,7 +252,7 @@ function crumbs(h) {
   if (h.indexOf('mistakes') === 0) return home + C('Ошибки');
   if (h.indexOf('list') === 0) return home + C('Вопросы к экзамену');
   if (h.indexOf('t/') === 0) { const p = h.split('/'); const t = TBY[p[1]]; if (!t) return ''; return home + L('#topics', 'Теория по темам') + (p[2] === 'q' ? L('#t/' + t.id, t.n + '. ' + t.short) + C('Задания') : C(t.n + '. ' + t.short)); }
-  if (h.indexOf('bank') === 0) { const f = parseBank(h); return home + C(f.src === 'leak' ? 'Слив экзамена' : f.src === 'past' ? 'Слив прошлых лет' : f.src === 'list' ? 'Вопросы к экзамену' : 'Банк заданий'); }
+  if (h.indexOf('bank') === 0) { const f = parseBank(h); return home + C(f.src === 'leak' ? 'Слив экзамена' : f.src === 'twin' ? 'Похоже на слив' : f.src === 'past' ? 'Слив прошлых лет' : f.src === 'list' ? 'Вопросы к экзамену' : 'Банк заданий'); }
   if (h === 'list') return home + C('Вопросы к экзамену');
   if (h.indexOf('q/') === 0) { const q = QBY[h.slice(2)]; if (!q) return ''; return home + (q.src === 'list' ? L('#list', 'Вопросы к экзамену') + C('Вопрос № ' + q.list) : q.src === 'leak' ? L('#bank/leak', 'Слив экзамена') + C('Задание ' + (q.ex || '')) : q.src === 'past' ? L('#bank/past', 'Слив прошлых лет') + C('Тест ' + q.test + ', вопрос ' + q.num) : L('#topics', 'Темы') + L('#t/' + q.topic.id, q.topic.n + '. ' + q.topic.short) + C('Задание')); }
   const one = { mistakes: 'Ошибки', exam: 'Пробный экзамен', cards: 'Карточки', cheat: 'Шпаргалка', materials: 'Материалы', sync: 'Профиль', reset: 'Сброс прогресса' }[h];
@@ -264,7 +266,7 @@ function searchIndex() {
   if (SIDX) return SIDX; SIDX = [];
   TOPICS.forEach(function (t) { (t.sections || []).forEach(function (s, si) { SIDX.push({ t: s.h, sub: 'Теория · ' + t.n + '. ' + t.title, x: stripH((s.simple || '') + ' ' + (s.body || '')), href: '#t/' + t.id + '/s' + si }); }); });
   (window.CARDS || []).forEach(function (c) { SIDX.push({ t: c[0], sub: 'Термин', x: stripH(c[1]), href: '#cards', full: 1 }); });
-  ALLQ.forEach(function (q) { SIDX.push({ t: stripH(q.q).replace(/\{\d\}/g, '…').slice(0, 150), sub: (q.src === 'leak' || q.src === 'past' ? SRC[q.src] : 'Задание') + ' · ' + q.topic.title, x: stripH(q.x || q.model || ''), href: QLINK === 'q' ? '#q/' + encodeURIComponent(q.id) : '#t/' + q.topic.id + '/q' }); });
+  ALLQ.forEach(function (q) { SIDX.push({ t: stripH(q.q).replace(/\{\d\}/g, '…').slice(0, 150), sub: (q.src === 'leak' || q.src === 'past' || q.src === 'twin' ? SRC[q.src] : 'Задание') + ' · ' + q.topic.title, x: stripH(q.x || q.model || ''), href: QLINK === 'q' ? '#q/' + encodeURIComponent(q.id) : '#t/' + q.topic.id + '/q' }); });
   return SIDX;
 }
 function openSearch() {
@@ -318,7 +320,7 @@ const SPRINT = (function () {
   const order = courseOrder();
   order.forEach(function (t, k) {
     const n = leakN(t);
-    add({ min: Math.max(20, Math.round(t.min * 0.9)), title: t.n + '. ' + t.short, note: (n ? 'слив экзамена ' + n + ' · ' : '') + (pastN(t) ? 'прошлых лет ' + pastN(t) : 'в тестах прошлых лет почти не было') + ' · уроки → слив → тренажёр', href: '#c/' + t.id, topics: [t.id] });
+    add({ min: Math.max(20, Math.round(t.min * 0.9)), title: t.n + '. ' + t.short, note: (n ? 'слив экзамена ' + n + ' · ' : '') + (pastN(t) ? 'прошлых лет ' + pastN(t) : 'в тестах прошлых лет почти не было') + ' · уроки → слив → ' + (twinOf(t).length ? 'похожие → ' : '') + 'тренажёр', href: '#c/' + t.id, topics: [t.id] });
     if (k % 4 === 3) add({ min: 15, title: 'Перерыв и «Ошибки»', note: 'Встать, вода, потом 5 минут на ошибки', href: '#mistakes', brk: true });
   });
   add({ min: 30, title: 'Весь слив экзамена подряд', note: LEAKQ.length + ' заданий другой группы', href: '#bank/leak' });
@@ -388,7 +390,7 @@ function sprintCard(where) {
 }
 function fastCard() {
   const it = fastItems(); const nx = fastNext(it); const d = it.filter(function (f) { return f.done; }).length; const left = it.reduce(function (a, f) { return a + f.min; }, 0);
-  return (nx ? '<a class="card glow green now-card" href="' + nx.href + '"' + (nx.kind === 'exam' ? ' data-exmode="leak"' : '') + '><div class="head"><span class="chip lime">быстрый маршрут · ' + d + ' из ' + it.length + '</span>' + go() + '</div><div><h2>' + esc(fastLabel(nx)) + '</h2><p class="muted">' + esc(nx.t ? nx.t.short + ': ' + (nx.kind === 'leak' ? 'слив экзамена и прошлых лет' : nx.title.replace(/^Урок \d+ · /, '')) : nx.sub) + '</p></div><div class="row"><span class="muted" style="font-size:14px">только главные темы · осталось ≈ ' + hm(left) + '</span><span class="btn pri" aria-hidden="true">Продолжить ' + ico('arrow') + '</span></div></a>'
+  return (nx ? '<a class="card glow green now-card" href="' + nx.href + '"' + (nx.kind === 'exam' ? ' data-exmode="leak"' : '') + '><div class="head"><span class="chip lime">быстрый маршрут · ' + d + ' из ' + it.length + '</span>' + go() + '</div><div><h2>' + esc(fastLabel(nx)) + '</h2><p class="muted">' + esc(nx.t ? nx.t.short + ': ' + (nx.kind === 'leak' ? 'слив экзамена и прошлых лет' : nx.kind === 'twin' ? 'похоже на слив — та же теория на других примерах' : nx.title.replace(/^Урок \d+ · /, '')) : nx.sub) + '</p></div><div class="row"><span class="muted" style="font-size:14px">только главные темы · осталось ≈ ' + hm(left) + '</span><span class="btn pri" aria-hidden="true">Продолжить ' + ico('arrow') + '</span></div></a>'
     : '<div class="card glow green now-card"><h2>Быстрый маршрут пройден</h2><p class="muted">Дальше по желанию: темы части 2 в <a href="#course">«Курсе»</a>, утром <a href="#cheat">шпаргалка</a> и сон.</p></div>') +
     '<p class="routesw"><a href="#fast">Весь маршрут</a> · главные темы: ' + fastTopics().map(function (t) { return t.short.toLowerCase(); }).join(', ') + ' · <button type="button" class="linkbtn" data-route="full">вести по всему курсу</button></p>';
 }
@@ -410,7 +412,7 @@ function viewHome() {
       '<div class="scale-lbl"><span>0 · не сдано</span><span>40 · «4»</span><span>60 · «6»</span><span>80 · «8»</span></div></div>' +
     '</section>' +
     '<section><h2 class="srch">Задания по источнику <span class="badge">' + ALLQ.length + '</span></h2>' +
-      '<div class="srcs">' + srcCard('leak', 'olive', 'leak', 'Слив экзамена') + (PASTQ.length ? srcCard('past', 'rose', 'leak', 'Слив прошлых лет') : srcCard('list', 'rose', 'teacher', 'Вопросы к экзамену')) + srcCard('mine', 'amber', 'spark', 'Задания по темам (не слив)') + '</div></section>' +
+      '<div class="srcs">' + srcCard('leak', 'olive', 'leak', 'Слив экзамена') + (TWINQ.length ? srcCard('twin', 'sea', 'redo', 'Похоже на слив') : '') + (PASTQ.length ? srcCard('past', 'rose', 'leak', 'Слив прошлых лет') : srcCard('list', 'rose', 'teacher', 'Вопросы к экзамену')) + srcCard('mine', 'amber', 'spark', 'Задания по темам (не слив)') + '</div></section>' +
     '<section class="card listcard"><div class="head"><h2>Темы курса</h2><span class="faint" style="font-size:12.5px">«главное» — 3 и больше заданий в сливе</span></div>' +
       TOPICS.map(function (t) {
         const s = topicStat(t); const nl = t.qs.filter(function (q) { return q.src === 'leak'; }).length;
@@ -725,23 +727,24 @@ function bindQuiz(t) {
 
 /* ── банк заданий ────────────────────────────────── */
 function parseBank(r) { const p = r.split('/'); return { src: p[1] || 'all', type: p[2] || 'all' }; }
-function pool(f) { const l = ALLQ.filter(function (q) { return (f.src === 'all' || q.src === f.src) && (f.type === 'all' || q.t === f.type); }); if (f.src === 'leak') l.sort(function (a, b) { return a.ex - b.ex; }); if (f.src === 'past') l.sort(function (a, b) { return a.test - b.test || a.num - b.num; }); if (f.src === 'list') l.sort(function (a, b) { return a.list - b.list; }); return l; }
+function pool(f) { const l = ALLQ.filter(function (q) { return (f.src === 'all' || q.src === f.src) && (f.type === 'all' || q.t === f.type); }); if (f.src === 'leak') l.sort(function (a, b) { return a.ex - b.ex; }); if (f.src === 'twin') l.sort(function (a, b) { return a.of - b.of; }); if (f.src === 'past') l.sort(function (a, b) { return a.test - b.test || a.num - b.num; }); if (f.src === 'list') l.sort(function (a, b) { return a.list - b.list; }); return l; }
 function viewBank(r) {
   const f = parseBank(r); const list = pool(f);
   const cnt = function (s, ty) { return pool({ src: s, type: ty }).length; };
-  const title = f.src === 'leak' ? 'Слив экзамена' : f.src === 'past' ? 'Слив прошлых лет' : f.src === 'list' ? 'Вопросы к экзамену' : f.src === 'mine' ? 'Задания по темам' : f.src === 'case' ? 'Мини-кейсы' : f.src === 'test' ? 'Тест группы' : 'Все задания';
+  const title = f.src === 'leak' ? 'Слив экзамена' : f.src === 'past' ? 'Слив прошлых лет' : f.src === 'list' ? 'Вопросы к экзамену' : f.src === 'mine' ? 'Задания по темам' : f.src === 'case' ? 'Мини-кейсы' : f.src === 'test' ? 'Тест группы' : f.src === 'twin' ? 'Похоже на слив' : 'Все задания';
   const lead = f.src === 'leak' ? 'Задания экзамена другой группы, переписанные с фото экрана, в том же порядке. Ответы одногруппников проверены по материалам курса; где они ошибались или вопрос спорный, это написано в разборе.'
     : f.src === 'past' ? 'Слив прошлых лет: вопросы тестов по темам курса с ответами, которые засчитала платформа теста. Порядок — по тестам. Где ключ в сливе не подтверждён, это сказано в разборе («Спорный момент»).'
     : f.src === 'test' ? 'Вопросы из теста, который собрала группа. Ответы проверены по материалам курса.'
+    : f.src === 'twin' ? 'К каждому заданию слива экзамена — три похожих: та же теория и то же правило, но другая компания, должность или пример, и ответ обычно другой. Так проверяется, что понимаешь правило, а не помнишь ответ. Порядок — как в сливе.'
     : f.src === 'list' ? 'Официальный список вопросов к экзамену. Ответь своими словами, потом сверь с образцовым ответом и ключевыми мыслями.'
     : f.src === 'leak' || f.src === 'all' ? 'Фильтруй по источнику и типу задания. Порядок — по темам курса.'
     : 'Не слив: задания составлены по материалам курса в формате экзамена. Порядок — по темам курса.';
-  return '<div class="view"><header class="card glow ' + (f.src === 'leak' || f.src === 'past' ? 'orange' : f.src === 'list' ? 'violet' : 'green') + ' thero"><div><h1>' + title + '</h1><p class="lead">' + lead + '</p>' +
-    '<div class="filters" role="group" aria-label="Источник" style="margin-bottom:8px">' + [['all', 'Все'], ['leak', SRC.leak], ['past', SRC.past], ['list', 'Вопросы к экзамену'], ['mine', 'Задания по темам'], ['case', 'Мини-кейсы'], ['test', SRC.test]].filter(function (s) { return s[0] === 'all' || s[0] === f.src || cnt(s[0], f.type) > 0; }).map(function (s) { return '<a class="fchip" href="#bank/' + s[0] + '/' + f.type + '" aria-pressed="' + (f.src === s[0]) + '">' + s[1] + '<span class="c">' + cnt(s[0], f.type) + '</span></a>'; }).join('') + '</div>' +
+  return '<div class="view"><header class="card glow ' + (f.src === 'leak' || f.src === 'past' || f.src === 'twin' ? 'orange' : f.src === 'list' ? 'violet' : 'green') + ' thero"><div><h1>' + title + '</h1><p class="lead">' + lead + '</p>' +
+    '<div class="filters" role="group" aria-label="Источник" style="margin-bottom:8px">' + [['all', 'Все'], ['leak', SRC.leak], ['twin', SRC.twin], ['past', SRC.past], ['list', 'Вопросы к экзамену'], ['mine', 'Задания по темам'], ['case', 'Мини-кейсы'], ['test', SRC.test]].filter(function (s) { return s[0] === 'all' || s[0] === f.src || cnt(s[0], f.type) > 0; }).map(function (s) { return '<a class="fchip" href="#bank/' + s[0] + '/' + f.type + '" aria-pressed="' + (f.src === s[0]) + '">' + s[1] + '<span class="c">' + cnt(s[0], f.type) + '</span></a>'; }).join('') + '</div>' +
     '<div class="filters" role="group" aria-label="Тип">' + [['all', 'Любой тип']].concat(Object.keys(TYPE_NAME).map(function (k) { return [k, TYPE_NAME[k]]; })).filter(function (s) { return s[0] === 'all' || s[0] === f.type || cnt(f.src, s[0]) > 0; }).map(function (s) { return '<a class="fchip" href="#bank/' + f.src + '/' + s[0] + '" aria-pressed="' + (f.type === s[0]) + '">' + s[1] + '<span class="c">' + cnt(f.src, s[0]) + '</span></a>'; }).join('') + '</div></div>' +
     '<div class="no thin" aria-hidden="true">' + solved(list) + '/' + list.length + '</div></header><div id="qroot">' + (list.length ? '' : '<div class="card empty"><h2>Таких заданий нет</h2><p class="muted">Смени фильтр.</p></div>') + '</div></div>';
 }
-function bindBank(r) { const f = parseBank(r); const list = pool(f); if (list.length) runner(document.getElementById('qroot'), list, { topicLabel: true, key: 'b:' + f.src + ':' + f.type, label: f.src === 'past' ? function (q) { return 'тест ' + q.test + ', вопрос ' + q.num; } : null }); }
+function bindBank(r) { const f = parseBank(r); const list = pool(f); if (list.length) runner(document.getElementById('qroot'), list, { topicLabel: true, key: 'b:' + f.src + ':' + f.type, label: f.src === 'past' ? function (q) { return 'тест ' + q.test + ', вопрос ' + q.num; } : f.src === 'twin' ? twinLbl : null }); }
 
 
 /* ── курс: короткая теория → сразу задания → тренажёр темы ── */
@@ -757,7 +760,7 @@ function pickStepQs(pool) {
 function courseSteps(t) {
   if (t._steps) return t._steps;
   const per = t.sections.map(function () { return []; });
-  t.qs.forEach(function (q) { if (!CLOSED[q.t]) return; const i = theoryFor(q); if (i != null) per[i].push(q); });
+  t.qs.forEach(function (q) { if (!CLOSED[q.t] || q.src === 'twin') return; const i = theoryFor(q); if (i != null) per[i].push(q); });
   per.forEach(function (l) { l.sort(function (a, b) { return STEP_RANK[a.src] - STEP_RANK[b.src]; }); });
   const steps = []; let cur = null;
   t.sections.forEach(function (s, i) {
@@ -792,10 +795,14 @@ function leakOf(t) {
   if (!t._leak) t._leak = t.qs.filter(function (q) { return q.src === 'leak' || (q.src === 'past' && CLOSED[q.t]); }).sort(function (a, b) { return (a.src === 'leak' ? 0 : 1) - (b.src === 'leak' ? 0 : 1) || (a.ex || 0) - (b.ex || 0) || (a.test || 0) - (b.test || 0) || (a.num || 0) - (b.num || 0); });
   return t._leak;
 }
+/* Похоже на слив: та же теория, что в задании слива, но другой пример. Отдельный шаг после «Слива по теме». */
+function twinOf(t) { if (!t._twin) t._twin = t.qs.filter(function (q) { return q.src === 'twin'; }).sort(function (a, b) { return a.of - b.of; }); return t._twin; }
+function twinDone(t) { const l = twinOf(t); return !l.length || solved(l) >= Math.ceil(l.length * 0.8); }
+function twinLbl(q) { return 'похоже на задание ' + q.of + ' слива'; }
 function leakDone(t) { const l = leakOf(t); return !l.length || solved(l) >= Math.ceil(l.length * 0.8); }
 function topicCourse(t) {
   const st = courseSteps(t); const d = st.filter(function (x) { return stepDoneT(t, x); }).length;
-  return { steps: st.length, done: d, train: solved(trainOf(t)), trainN: trainOf(t).length, leak: solved(leakOf(t)), leakN: leakOf(t).length, all: d === st.length && trainDone(t) && leakDone(t) };
+  return { steps: st.length, done: d, train: solved(trainOf(t)), trainN: trainOf(t).length, leak: solved(leakOf(t)), leakN: leakOf(t).length, twin: solved(twinOf(t)), twinN: twinOf(t).length, all: d === st.length && trainDone(t) && leakDone(t) && twinDone(t) };
 }
 function courseNext() {
   const CO = courseOrder();
@@ -803,12 +810,13 @@ function courseNext() {
     const t = CO[i]; const st = courseSteps(t);
     for (let k = 0; k < st.length; k++) if (!stepDoneT(t, st[k])) return { t: t, k: k, href: '#c/' + t.id + '/' + k, title: 'Тема ' + t.n + ' · урок ' + (k + 1) + ' из ' + st.length, sub: st[k].title };
     if (!leakDone(t)) return { t: t, k: 'leak', href: '#c/' + t.id + '/leak', title: 'Тема ' + t.n + ' · слив по теме', sub: t.short + ': слив экзамена и прошлых лет' };
+    if (!twinDone(t)) return { t: t, k: 'twin', href: '#c/' + t.id + '/twin', title: 'Тема ' + t.n + ' · похоже на слив', sub: t.short + ': та же теория, другие примеры' };
     if (!trainDone(t)) return { t: t, k: 'train', href: '#c/' + t.id + '/train', title: 'Тема ' + t.n + ' · тренажёр', sub: t.short + ': новые задания' };
   }
   return null;
 }
 function coursePct() {
-  let all = 0, d = 0; TOPICS.forEach(function (t) { const c = topicCourse(t); all += c.steps + 2; d += c.done + (leakDone(t) ? 1 : 0) + (trainDone(t) ? 1 : 0); });
+  let all = 0, d = 0; TOPICS.forEach(function (t) { const c = topicCourse(t), w = c.twinN ? 1 : 0; all += c.steps + 2 + w; d += c.done + (leakDone(t) ? 1 : 0) + (trainDone(t) ? 1 : 0) + (w && twinDone(t) ? 1 : 0); });
   return Math.round(d / all * 100);
 }
 function lessonsDone() { let a = 0, d = 0; TOPICS.forEach(function (t) { const c = topicCourse(t); a += c.steps; d += c.done; }); return { a: a, d: d }; }
@@ -901,6 +909,9 @@ function fastItems() {
     const left = l.filter(function (q) { const r = S.q[q.id]; return !(r && r.last) && !inStep[q.id]; });
     const d = leakDone(t) && solved(l) > 0;
     out.push({ t: t, kind: 'leak', href: '#c/' + t.id + '/leak', title: 'Слив по теме', sub: 'Задания слива экзамена и тестов прошлых лет по этой теме, с разбором. Задания из уроков уже засчитаны.', done: d, part: solved(l) > 0, min: d ? 0 : Math.max(1, Math.round(left.reduce(function (a, q) { return a + slotOf(q); }, 0) / 60)), cnt: solved(l) + '/' + l.length });
+    const tw = twinOf(t); if (!tw.length) return;
+    const td = twinDone(t) && solved(tw) > 0, tl = tw.filter(function (q) { const r = S.q[q.id]; return !(r && r.last); });
+    out.push({ t: t, kind: 'twin', href: '#c/' + t.id + '/twin', title: 'Похоже на слив', sub: 'Та же теория, что в заданиях слива по теме, но другие примеры и другие ответы.', done: td, part: solved(tw) > 0, min: td ? 0 : Math.max(1, Math.round(tl.reduce(function (a, q) { return a + slotOf(q); }, 0) / 60)), cnt: solved(tw) + '/' + tw.length });
   });
   const ex = (S.exams || []).some(function (e) { return (e.mode || 'leak') === 'leak' && (e.ts || 0) >= S.fastT0; });
   out.push({ kind: 'exam', href: '#exam', title: 'Пробный экзамен: вариант другой группы', sub: 'Все задания слива экзамена в том же порядке, у каждого своё время на экране, без возврата.', done: ex, min: ex ? 0 : examMin(LEAKQ), cnt: examBest('leak') ? 'лучшая ' + examBest('leak') + '/10' : '' });
@@ -909,13 +920,13 @@ function fastItems() {
   return out;
 }
 function fastNext(it, skip) { it = it || fastItems(); return it.find(function (f) { return !f.done && f.href !== skip; }) || null; }
-function fastLabel(f) { return f.t ? 'Тема ' + f.t.n + ' · ' + (f.kind === 'leak' ? 'слив по теме' : 'урок ' + f.n) : f.title; }
+function fastLabel(f) { return f.t ? 'Тема ' + f.t.n + ' · ' + (f.kind === 'leak' ? 'слив по теме' : f.kind === 'twin' ? 'похоже на слив' : 'урок ' + f.n) : f.title; }
 function viewFast() {
   const it = fastItems(); const nx = fastNext(it); const d = it.filter(function (f) { return f.done; }).length;
   const left = it.reduce(function (a, f) { return a + f.min; }, 0); const pct = Math.round(d / it.length * 100);
   const row = function (f, n) { return '<a class="lrow2' + (f.done ? ' done' : '') + (nx === f ? ' now' : '') + '" href="' + f.href + '"' + (f.kind === 'exam' ? ' data-exmode="leak"' : '') + '><span class="st ' + lstate(f.done, f.part) + '">' + (f.done ? ico('check') : n) + '</span><div><h4>' + esc(f.title) + '</h4>' + (f.sub ? '<p>' + esc(f.sub) + '</p>' : '') + '</div><div class="meta">' + (f.cnt ? '<span class="chip">' + f.cnt + '</span>' : '') + (f.done ? '' : '<span class="chip">≈' + hm(f.min) + '</span>') + '</div></a>'; };
   const others = courseOrder().filter(function (t) { return tierOf(t) !== 1; });
-  return '<div class="view fcourse"><div class="pagehead"><div><div class="kick">Быстрый маршрут</div><h1>Только главные темы</h1><p class="lead">' + fastTopics().length + ' ' + plural(fastTopics().length, 'тема', 'темы', 'тем') + ', по которым больше всего заданий в сливе экзамена и в тестах прошлых лет. В каждой — только уроки, про которые спрашивали, потом слив по теме. В конце — пробный экзамен и ошибки.</p>' +
+  return '<div class="view fcourse"><div class="pagehead"><div><div class="kick">Быстрый маршрут</div><h1>Только главные темы</h1><p class="lead">' + fastTopics().length + ' ' + plural(fastTopics().length, 'тема', 'темы', 'тем') + ', по которым больше всего заданий в сливе экзамена и в тестах прошлых лет. В каждой — только уроки, про которые спрашивали, потом слив по теме и похожие на него задания. В конце — пробный экзамен и ошибки.</p>' +
       (nx ? '<a class="btn pri" href="' + nx.href + '"' + (nx.kind === 'exam' ? ' data-exmode="leak"' : '') + '>Продолжить: ' + esc(fastLabel(nx)) + ' ' + ico('arrow') + '</a><p class="faint" style="margin:10px 0 0;font-size:13.5px">осталось ≈ ' + hm(left) + '</p>' : '<p class="lead"><b>Маршрут пройден.</b> Если есть время — темы части 2 в «Курсе», утром «Шпаргалка».</p>') + '</div>' +
       '<div class="pcount"><span class="thin">' + pct + '</span><small>%</small><em>маршрута пройдено</em></div></div>' +
     fastTopics().map(function (t) {
@@ -948,15 +959,15 @@ function viewCourse() {
         '<div class="fcol"><h4>Теория</h4><p class="m">уроков ' + c.done + ' из ' + c.steps + ' · схемы и главное</p><ul class="flinks">' + st.slice(0, 3).map(function (x) { return '<li class="' + (stepDoneT(t, x) ? 'done' : '') + '"><a href="#c/' + t.id + '/' + x.k + '">' + esc(cut(x.title, 60)) + '</a></li>'; }).join('') + (st.length > 3 ? '<li class="more"><a href="#c/' + t.id + '">ещё ' + (st.length - 3) + ' ' + plural(st.length - 3, 'урок', 'урока', 'уроков') + '</a></li>' : '') + '</ul>' +
           '<a class="btn sm" href="' + (firstOpen ? '#c/' + t.id + '/' + firstOpen.k : '#c/' + t.id) + '">' + (firstOpen ? (c.done ? 'Продолжить: урок ' + (firstOpen.k + 1) : 'Начать урок 1') : 'Все уроки темы') + '</a></div>' +
         '<div class="fcol"><h4>Слив по теме</h4><p class="m">' + (lq.length ? 'экзамен другой группы:' : 'в сливе экзамена не было') + '</p>' + (lq.length ? '<div class="lchips">' + lq.map(leakChip).join('') + '</div>' : '') + '<p class="m">' + (pq.length ? 'прошлые годы: верно ' + solved(pq) + ' из ' + pq.length : 'в тестах прошлых лет почти не было') + '</p>' +
-          (c.leakN ? '<a class="btn sm" href="#c/' + t.id + '/leak">Решить слив · ' + c.leakN + '</a>' : '') + '</div>' +
+          (c.leakN ? '<a class="btn sm" href="#c/' + t.id + '/leak">Решить слив · ' + c.leakN + '</a>' : '') + (c.twinN ? '<a class="fcase" href="#c/' + t.id + '/twin">похоже на слив: верно ' + c.twin + ' из ' + c.twinN + '</a>' : '') + '</div>' +
         '<div class="fcol"><h4>Тренажёр</h4><p class="m">новые задания по теме: верно ' + c.train + ' из ' + c.trainN + '</p><div class="fbar"><i style="width:' + (c.trainN ? Math.round(c.train / c.trainN * 100) : 0) + '%"></i></div>' +
           (c.trainN ? '<a class="btn sm" href="#c/' + t.id + '/train">Похожие задания</a>' : '') + (t._cases && t._cases.length ? '<a class="fcase" href="#c/' + t.id + '/case">мини-кейс по желанию</a>' : '') + '</div>' +
       '</div></section>';
   };
-  return '<div class="view fcourse"><div class="pagehead"><div><h1>Курс подготовки</h1><p class="lead">14 тем в трёх частях: сначала то, что чаще всего было в сливах. Урок — это схема и «Главное», сразу 1–3 задания на него. Длинный текст свёрнут, открывай, если непонятно. После уроков — слив по теме и тренажёр.</p>' +
+  return '<div class="view fcourse"><div class="pagehead"><div><h1>Курс подготовки</h1><p class="lead">14 тем в трёх частях: сначала то, что чаще всего было в сливах. Урок — это схема и «Главное», сразу 1–3 задания на него. Длинный текст свёрнут, открывай, если непонятно. После уроков — слив по теме, похожие на слив задания и тренажёр.</p>' +
       (nx ? '<a class="btn pri" href="' + nx.href + '">Продолжить: ' + esc(nx.title) + ' ' + ico('arrow') + '</a>' : '<p class="lead"><b>Курс пройден.</b> Дальше — пробный экзамен и «Ошибки».</p>') + '</div>' +
       '<div class="pcount"><span class="thin">' + L.d + '</span><small>/' + L.a + '</small><em>уроков пройдено</em></div></div>' +
-    (function () { const it = fastItems(); const fn = fastNext(it); const d = it.filter(function (f) { return f.done; }).length; return '<a class="card fastcard" href="#fast"><span class="chip lime">мало времени</span><div><h3>Быстрый маршрут: только главные темы</h3><p class="muted">' + fastTopics().map(function (t) { return t.short; }).join(' · ') + '. Только уроки, про которые спрашивали в сливах, и слив по теме. Пройдено ' + d + ' из ' + it.length + (fn ? ', осталось ≈ ' + hm(it.reduce(function (a, f) { return a + f.min; }, 0)) : '') + '.</p></div>' + go() + '</a>'; })() +
+    (function () { const it = fastItems(); const fn = fastNext(it); const d = it.filter(function (f) { return f.done; }).length; return '<a class="card fastcard" href="#fast"><span class="chip lime">мало времени</span><div><h3>Быстрый маршрут: только главные темы</h3><p class="muted">' + fastTopics().map(function (t) { return t.short; }).join(' · ') + '. Только уроки, про которые спрашивали в сливах, слив по теме и похожие на него задания. Пройдено ' + d + ' из ' + it.length + (fn ? ', осталось ≈ ' + hm(it.reduce(function (a, f) { return a + f.min; }, 0)) : '') + '.</p></div>' + go() + '</a>'; })() +
     TIERS.map(function (tr) {
       const ts = CO.filter(function (t) { return tierOf(t) === tr[0]; }); const dn = ts.filter(function (t) { return topicCourse(t).all; }).length;
       return '<div class="sechead"><div><span class="chip ' + (tr[0] === 1 ? 'lime' : '') + '">' + tr[1] + '</span><h2>' + tr[2] + '</h2><p class="muted">' + tr[3] + '</p></div><span class="faint">' + dn + ' из ' + ts.length + '</span></div>' + ts.map(card).join('');
@@ -964,19 +975,20 @@ function viewCourse() {
     '<div class="sechead"><div><span class="chip">по типу задания</span><h2>Тренажёры по типу задания</h2><p class="muted">На экзамене задания четырёх типов и один мини-кейс. Тренажёр даёт задания одного типа из всех тем, сначала нерешённые. Цель — ' + DRILL_GOAL + ' верных подряд.</p></div></div>' +
     '<div class="trgrid">' + DRILL.map(function (d) { const n = ALLQ.filter(function (q) { return q.t === d[0]; }).length, b = drillBest(d[0]), ok = b >= DRILL_GOAL; return '<a class="card tr" href="#drill/' + d[0] + '"><span class="chip ' + (ok ? 'lime' : '') + '">' + (ok ? 'пройдено' : 'лучшая серия ' + b + ' из ' + DRILL_GOAL) + '</span><h3>' + d[1] + '</h3><p>' + d[2] + '</p><small class="faint">' + n + ' ' + plural(n, 'задание', 'задания', 'заданий') + ' · верно ' + solved(ALLQ.filter(function (q) { return q.t === d[0]; })) + '</small></a>'; }).join('') + '</div>' +
     '<div class="sechead"><div><span class="chip">финиш</span><h2>Проверка на время</h2><p class="muted">Как на экзамене: у каждого задания своё время на экране (от 1 до 6 минут), без возврата. Цель — от 8 из 10.</p></div></div>' +
-    '<div class="trgrid">' + [['leak', 'Вариант другой группы', 'все 26 заданий слива в том же порядке'], ['past', 'Слив прошлых лет', '25 случайных вопросов тестов прошлых лет и мини-кейс'], ['new', 'Новый вариант', 'каждый раз новые задания в формате экзамена']].map(function (m) { const b = examBest(m[0]); return '<a class="card tr" href="#exam" data-exmode="' + m[0] + '"><span class="chip ' + (b >= 8 ? 'lime' : '') + '">' + (b >= 8 ? 'пройдено · ' + b + '/10' : b ? 'лучшая ' + b + '/10 · цель 8' : 'цель 8 из 10') + '</span><h3>' + m[1] + '</h3><p>' + m[2] + '</p></a>'; }).join('') + '</div></div>';
+    '<div class="trgrid">' + [['leak', 'Вариант другой группы', 'все 26 заданий слива в том же порядке'], ['twin', 'Похожий вариант', 'те же 26 заданий, но с другими примерами'], ['past', 'Слив прошлых лет', '25 случайных вопросов тестов прошлых лет и мини-кейс'], ['new', 'Новый вариант', 'каждый раз новые задания в формате экзамена']].map(function (m) { const b = examBest(m[0]); return '<a class="card tr" href="#exam" data-exmode="' + m[0] + '"><span class="chip ' + (b >= 8 ? 'lime' : '') + '">' + (b >= 8 ? 'пройдено · ' + b + '/10' : b ? 'лучшая ' + b + '/10 · цель 8' : 'цель 8 из 10') + '</span><h3>' + m[1] + '</h3><p>' + m[2] + '</p></a>'; }).join('') + '</div></div>';
 }
 function bindCourse() { document.getElementById('main').querySelectorAll('[data-exmode]').forEach(function (a) { a.addEventListener('click', function () { S.exPref = { mode: a.dataset.exmode, strict: (S.exPref || {}).strict !== false }; save(); }); }); }
 
 /* ── страница темы (как модуль финучёта) ── */
 function viewCTopic(t) {
-  const st = courseSteps(t), c = topicCourse(t), nx = courseNext(), pct = Math.round((c.done + (leakDone(t) ? 1 : 0) + (trainDone(t) ? 1 : 0)) / (c.steps + 2) * 100);
+  const st = courseSteps(t), c = topicCourse(t), nx = courseNext(), pct = Math.round((c.done + (leakDone(t) ? 1 : 0) + (trainDone(t) ? 1 : 0) + (c.twinN && twinDone(t) ? 1 : 0)) / (c.steps + 2 + (c.twinN ? 1 : 0)) * 100);
   const row = function (href, n, d, part, title, sub, meta) { return '<a class="lrow2' + (d ? ' done' : '') + (nx && nx.href === href ? ' now' : '') + '" href="' + href + '"><span class="st ' + lstate(d, part) + '">' + (d ? ico('check') : n) + '</span><div><h4>' + title + '</h4>' + (sub ? '<p>' + sub + '</p>' : '') + '</div><div class="meta">' + meta + '</div></a>'; };
   return '<div class="view fcourse"><div class="pagehead"><div><div class="kick">Тема ' + t.n + ' · ' + TIERS[tierOf(t) - 1][1] + '</div><h1>' + esc(t.title) + '</h1><p class="lead">' + esc(t.lead || '') + '</p></div><div class="pcount"><span class="thin">' + pct + '</span><small>%</small><em>темы пройдено</em></div></div>' +
     '<div class="sechead"><h2>Уроки</h2><span class="faint">' + c.done + ' из ' + c.steps + '</span></div><div class="llist">' +
       st.map(function (x) { const lq = stepLeakQs(t, x); const d = stepDoneT(t, x); return row('#c/' + t.id + '/' + x.k, x.k + 1, d, solved(x.qs) > 0, esc(x.title), esc(cut(t.sections[x.secs[0]].simple, 170)), lq.map(function (q) { return '<span class="chip lime">задание ' + q.ex + ' слива</span>'; }).join('') + '<span class="chip">≈' + stepMin(t, x) + ' мин</span>' + (x.qs.length ? '<span class="chip">' + solved(x.qs) + '/' + x.qs.length + '</span>' : '')); }).join('') + '</div>' +
     '<div class="sechead"><h2>После уроков</h2></div><div class="llist">' +
       (c.leakN ? row('#c/' + t.id + '/leak', ico('leak'), leakDone(t) && c.leak > 0, c.leak > 0, 'Слив по теме', 'Задания слива экзамена другой группы и тестов прошлых лет — дословно, с разбором каждого варианта.', '<span class="chip">' + c.leak + '/' + c.leakN + '</span>') : '') +
+      (c.twinN ? row('#c/' + t.id + '/twin', ico('spark'), twinDone(t) && c.twin > 0, c.twin > 0, 'Похоже на слив', 'Та же теория, что в заданиях слива, но другая компания, должность или пример. Проверка, что понимаешь правило, а не помнишь ответ.', '<span class="chip">' + c.twin + '/' + c.twinN + '</span>') : '') +
       (c.trainN ? row('#c/' + t.id + '/train', ico('redo'), trainDone(t) && c.train > 0, c.train > 0, 'Тренажёр темы', 'Новые задания по теме в формате экзамена: закрепить то, что было в уроках.', '<span class="chip">' + c.train + '/' + c.trainN + '</span>') : '') +
       (t._cases && t._cases.length ? row('#c/' + t.id + '/case', '…', false, false, 'Мини-кейс (по желанию)', 'На экзамене мини-кейс всего один. Ответить своими словами и сверить с образцом.', '<span class="chip">' + t._cases.length + '</span>') : '') + '</div>' +
     '<div class="sechead"><h2>Повторить</h2></div><div class="rgrid">' +
@@ -992,6 +1004,7 @@ function ltoc(t, cur) {
   return '<aside class="ltoc"><div class="toc2"><h4><a href="#c/' + t.id + '">' + t.n + '. ' + esc(t.short) + '</a></h4>' +
     st.map(function (y) { return '<a href="#c/' + t.id + '/' + y.k + '" class="' + lstate(stepDoneT(t, y), solved(y.qs) > 0) + (cur === y.k ? ' cur' : '') + '"' + (cur === y.k ? ' aria-current="page"' : '') + '><i></i><span>' + esc(y.title) + '</span></a>'; }).join('') +
     (leakOf(t).length ? '<a href="#c/' + t.id + '/leak" class="' + lstate(leakDone(t) && solved(leakOf(t)) > 0, solved(leakOf(t)) > 0) + (cur === 'leak' ? ' cur' : '') + '"><i></i><span>Слив по теме</span></a>' : '') +
+    (twinOf(t).length ? '<a href="#c/' + t.id + '/twin" class="' + lstate(twinDone(t) && solved(twinOf(t)) > 0, solved(twinOf(t)) > 0) + (cur === 'twin' ? ' cur' : '') + '"><i></i><span>Похоже на слив</span></a>' : '') +
     (trainOf(t).length ? '<a href="#c/' + t.id + '/train" class="' + lstate(trainDone(t) && solved(trainOf(t)) > 0, solved(trainOf(t)) > 0) + (cur === 'train' ? ' cur' : '') + '"><i></i><span>Тренажёр темы</span></a>' : '') +
     '<div class="tocfoot" id="tocfoot">' + (x ? 'Верно ' + solved(x.qs) + ' из ' + x.qs.length + ' заданий урока' : '') + '</div>' +
     (x ? '<button type="button" class="tocbtn" id="fulltext">' + (S.fullText ? 'Сворачивать подробный текст' : 'Показывать подробный текст сразу') + '</button>' : '') + '</div></aside>';
@@ -1022,8 +1035,14 @@ function sideView(t, cur, title, lead, inner) {
 function viewLeakT(t) {
   const l = leakOf(t), n1 = l.filter(function (q) { return q.src === 'leak'; }).length;
   return sideView(t, 'leak', 'Слив по теме', 'Сначала ' + (n1 ? n1 + ' ' + plural(n1, 'задание', 'задания', 'заданий') + ' слива экзамена другой группы, потом ' : '') + 'вопросы тестов прошлых лет — дословно. После ответа наведи курсор на вариант: появится, почему он верный или неверный.',
-    '<div id="qroot"></div><div class="card endbar"><div><h3>Дальше: тренажёр темы</h3><p class="muted" style="margin:4px 0 0;font-size:14px">' + trainMix(t) + ' по теме.</p></div><div class="btns"><a class="btn pri" href="#c/' + t.id + '/train">К тренажёру ' + ico('arrow') + '</a></div></div>');
+    '<div id="qroot"></div>' + (twinOf(t).length ? '<div class="card endbar"><div><h3>Дальше: похоже на слив</h3><p class="muted" style="margin:4px 0 0;font-size:14px">' + twinOf(t).length + ' ' + plural(twinOf(t).length, 'задание', 'задания', 'заданий') + ' на ту же теорию, но с другими примерами.</p></div><div class="btns"><a class="btn pri" href="#c/' + t.id + '/twin">Похоже на слив ' + ico('arrow') + '</a></div></div>' : '<div class="card endbar"><div><h3>Дальше: тренажёр темы</h3><p class="muted" style="margin:4px 0 0;font-size:14px">' + trainMix(t) + ' по теме.</p></div><div class="btns"><a class="btn pri" href="#c/' + t.id + '/train">К тренажёру ' + ico('arrow') + '</a></div></div>'));
 }
+function viewTwinT(t) {
+  const l = twinOf(t); const nl = LEAKQ.filter(function (q) { return q.topic === t; }).length;
+  return sideView(t, 'twin', 'Похоже на слив', 'К каждому из ' + nl + ' ' + plural(nl, 'задания', 'заданий', 'заданий') + ' слива по этой теме — три похожих: то же правило, но другая компания, должность или пример. Ответ обычно другой, поэтому читай условие, а не вспоминай слив. После ответа под заданием — теория к нему.',
+    '<div id="qroot"></div><div class="card endbar"><div><h3>' + (trainOf(t).length ? 'Дальше: тренажёр темы' : 'Тема пройдена') + '</h3><p class="muted" style="margin:4px 0 0;font-size:14px">' + (trainOf(t).length ? trainMix(t) + ' по теме.' : 'Можно переходить к следующей теме.') + '</p></div><div class="btns">' + (trainOf(t).length ? '<a class="btn pri" href="#c/' + t.id + '/train">К тренажёру ' + ico('arrow') + '</a>' : '<a class="btn pri" href="#course">К курсу ' + ico('arrow') + '</a>') + '</div></div>');
+}
+function bindTwinT(t) { const l = twinOf(t); if (l.length) runner(document.getElementById('qroot'), l, { key: 'c:' + t.id + ':twin', label: twinLbl, onTick: function () {} }); }
 function bindLeakT(t) { const l = leakOf(t); if (l.length) runner(document.getElementById('qroot'), l, { key: 'c:' + t.id + ':leak', label: function (q) { return q.src === 'leak' ? 'задание ' + q.ex + ' слива экзамена' : 'слив прошлых лет · тест ' + q.test + ', вопрос ' + q.num; }, onTick: function () {} }); }
 function viewTrain(t) {
   const l = trainOf(t); const nt = nextInCourse(t);
@@ -1110,6 +1129,8 @@ const EXAM_MIX = { single: 11, multi: 8, match: 2, fill: 4, open: 1 };
 const EXAM_SEC = 45 * 60;
 function buildExam(mode) {
   if (mode === 'leak') return LEAKQ.slice();
+  // Похожий вариант: на месте каждого задания слива — случайный двойник того же типа.
+  if (mode === 'twin') return LEAKQ.map(function (q) { const c = TWINQ.filter(function (x) { return x.of === q.ex && x.t === q.t; }); const c2 = c.length ? c : TWINQ.filter(function (x) { return x.of === q.ex; }); return c2.length ? shuffle(c2)[0] : q; });
   if (mode === 'past') { const c = shuffle(ALLQ.filter(function (q) { return q.src === 'case'; }))[0]; return shuffle(shuffle(PASTQ).slice(0, 25).concat(c ? [c] : [])); }
   const picked = []; const used = {};
   Object.keys(EXAM_MIX).forEach(function (ty) {
@@ -1129,7 +1150,7 @@ function gradeOf(pct) {
   const g = Math.max(0, Math.min(10, Math.round(pct / 10)));
   return { n: g, g: g + ' из 10', t: g >= 8 ? 'отлично' : g >= 6 ? 'хорошо' : g >= 4 ? 'удовлетворительно' : 'ниже порога сдачи (меньше 4)' };
 }
-function modeName(m) { return m === 'new' ? 'новый' : m === 'past' ? 'слив прошлых лет' : 'другой группы'; }
+function modeName(m) { return m === 'new' ? 'новый' : m === 'past' ? 'слив прошлых лет' : m === 'twin' ? 'похожий на слив' : 'другой группы'; }
 let EX = null;
 function restoreExam() {
   if (EX || !S.exam) return;
@@ -1144,7 +1165,8 @@ function viewExam() {
   const last = S.exams.slice(-5).reverse();
   return '<div class="view"><div class="grid2"><div class="card glow green bigcard exam-start"><div><h1>Пробный экзамен</h1><p class="muted" style="margin-top:12px;max-width:50ch">Как на экзамене: задание на экране своё время, потом сразу следующее, без повтора. Один ответ и краткий ответ — 1 минута, несколько ответов — 1,5 минуты, соответствие — 3 минуты, мини-кейс — 6 минут. В конце — баллы, оценка из 10 и разбор.</p></div>' +
     '<div class="exam-modes" role="radiogroup" aria-label="Вариант">' +
-      '<label class="mode"><input type="radio" name="mode" value="leak"' + ((S.exPref || {}).mode !== 'new' ? ' checked' : '') + '><span><b>Вариант другой группы</b><small>все ' + LEAKQ.length + ' заданий слива в том же порядке · ' + examMin(LEAKQ) + ' мин</small></span></label>' +
+      '<label class="mode"><input type="radio" name="mode" value="leak"' + (['new', 'past', 'twin'].indexOf((S.exPref || {}).mode) < 0 ? ' checked' : '') + '><span><b>Вариант другой группы</b><small>все ' + LEAKQ.length + ' заданий слива в том же порядке · ' + examMin(LEAKQ) + ' мин</small></span></label>' +
+      (TWINQ.length ? '<label class="mode"><input type="radio" name="mode" value="twin"' + ((S.exPref || {}).mode === 'twin' ? ' checked' : '') + '><span><b>Похожий вариант</b><small>те же ' + LEAKQ.length + ' заданий по порядку, но с другими примерами: каждый раз случайные похожие задания</small></span></label>' : '') +
       '<label class="mode"><input type="radio" name="mode" value="past"' + ((S.exPref || {}).mode === 'past' ? ' checked' : '') + '><span><b>Слив прошлых лет</b><small>25 случайных вопросов из ' + PASTQ.length + ' + один мини-кейс</small></span></label>' +
       '<label class="mode"><input type="radio" name="mode" value="new"' + ((S.exPref || {}).mode === 'new' ? ' checked' : '') + '><span><b>Новый вариант</b><small>26 заданий в том же формате, каждый раз новые: задания по темам и слив прошлых лет вперемешку</small></span></label>' +
     '</div>' +
@@ -1346,6 +1368,7 @@ function route() {
     if (!p[2]) { html = viewCTopic(t); }
     else if (p[2] === 'train') { html = viewTrain(t); bind = function () { bindTrain(t); }; }
     else if (p[2] === 'leak') { html = viewLeakT(t); bind = function () { bindLeakT(t); }; }
+    else if (p[2] === 'twin') { html = viewTwinT(t); bind = function () { bindTwinT(t); }; }
     else if (p[2] === 'case') { html = viewCase(t); bind = function () { bindCase(t); }; }
     else { const k = Math.max(0, Math.min(st.length - 1, +p[2] || 0)); html = viewStep(t, k); bind = function () { bindStep(t, k); }; }
   }
