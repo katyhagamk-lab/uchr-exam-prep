@@ -1015,3 +1015,44 @@ body { font-size: 16px; letter-spacing: .003em; }
 .lastgrade .big { font-size: 56px; line-height: .9; color: var(--ink); } .lastgrade .big small { font-size: 22px; opacity: .6; }
 .chip.past { background: var(--teach-bg); color: var(--teach-ink); }
 .csec.solo > h2 { display: none; }
+
+/* Спросить нейросеть */
+.ai-fab { position: fixed; right: 24px; bottom: 24px; z-index: 45; display: flex; align-items: center; gap: 9px; height: 54px; padding: 0 20px 0 8px; border: 0; border-radius: 999px; background: var(--pill); color: var(--pill-ink); font: inherit; font-size: 15px; cursor: pointer; box-shadow: 0 12px 32px rgba(24,25,28,.28); transition: transform .15s var(--ease); }
+.ai-fab:hover { transform: translateY(-2px); } .ai-fab:active { transform: scale(.97); }
+.ai-fab i { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: var(--lime-ink); background: radial-gradient(circle at 50% 50%, var(--lime) 0 30%, #F8B26A 65%, #F4802B 100%); }
+.ai-fab svg, .ai-pick svg { width: 19px; height: 19px; }
+.ai-fab.on { background: var(--card-solid); color: var(--ink); }
+.ai-fab[hidden], .ai-pick[hidden] { display: none; }
+.ai-pick { position: fixed; z-index: 47; display: flex; align-items: center; gap: 6px; padding: 8px 14px 8px 11px; border: 0; border-radius: 999px; background: var(--pill); color: var(--pill-ink); font: inherit; font-size: 14px; cursor: pointer; box-shadow: 0 8px 24px rgba(24,25,28,.3); }
+.ai-pick svg { width: 16px; height: 16px; color: var(--lime); }
+.ai-panel { position: fixed; right: 24px; bottom: 92px; z-index: 46; width: min(430px, calc(100vw - 32px)); max-height: calc(100vh - 120px); overflow: auto; background: var(--card-solid); color: var(--ink); border-radius: 28px; padding: 18px 18px 14px; box-shadow: 0 24px 70px rgba(24,25,28,.24); }
+.ai-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.ai-head h3 { margin: 0; font-size: 19px; font-weight: 500; letter-spacing: -.02em; }
+.ai-head p { margin: 4px 0 0; font-size: 13px; line-height: 1.4; }
+.ai-head .round { flex: none; width: 36px; height: 36px; }
+.ai-head .round svg { width: 16px; height: 16px; }
+.ai-ctx { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 8px; }
+.ai-ctx .chip { white-space: normal; }
+.ai-sel { background: var(--mine-bg); color: var(--mine-ink); border-radius: 16px; padding: 10px 12px; margin-bottom: 10px; }
+.ai-sel p { margin: 0; font-size: 14px; line-height: 1.4; max-height: 7.2em; overflow: auto; }
+.ai-sel button { margin-top: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.ai-hint { margin: 0 0 10px; font-size: 13px; }
+.ai-panel textarea { width: 100%; min-height: 84px; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--sunk); color: var(--ink); font: inherit; font-size: 15px; line-height: 1.4; resize: vertical; }
+.ai-panel textarea:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
+.ai-quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.ai-quick .chip { border: 0; cursor: pointer; font: inherit; font-size: 12.5px; }
+.ai-quick .chip:hover { background: var(--line-strong); color: var(--ink); }
+.ai-go { display: flex; gap: 8px; flex-wrap: wrap; }
+.ai-go .btn { flex: 1 1 0; }
+.ai-foot { position: relative; margin-top: 12px; }
+.ai-prev summary { cursor: pointer; padding-right: 110px; font-size: 13px; }
+.ai-copy { position: absolute; right: 0; top: -2px; padding: 2px 4px; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.ai-copy:hover { color: var(--ink); }
+.ai-prev pre { white-space: pre-wrap; font: inherit; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); background: var(--sunk); border-radius: 14px; padding: 10px 12px; margin: 8px 0 0; max-height: 220px; overflow: auto; }
+@media (max-width: 860px) {
+  .ai-fab { right: 14px; bottom: calc(78px + env(safe-area-inset-bottom, 0px)); width: 52px; height: 52px; padding: 0; justify-content: center; }
+  .ai-fab span { display: none; } .ai-fab i { width: 52px; height: 52px; }
+  .ai-panel { left: 10px; right: 10px; width: auto; bottom: calc(140px + env(safe-area-inset-bottom, 0px)); max-height: calc(100vh - 170px); border-radius: 24px; padding: 16px 14px 12px; }
+}
+@media print { .ai-fab, .ai-pick, .ai-panel { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .ai-fab { transition: none; } }
