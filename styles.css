@@ -1225,3 +1225,20 @@ body { font-size: 16px; letter-spacing: .003em; }
   .smx .mcell .sw { display: block; text-transform: none; letter-spacing: 0; }
   .smx-x { display: none; }
 }
+
+/* ── Быстрый маршрут ── */
+.routesw { margin: -6px 6px 0; font-size: 13px; color: var(--ink-3); line-height: 1.5; }
+.routesw a { color: var(--ink-2); }
+.linkbtn { background: none; border: 0; padding: 0; font: inherit; color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.linkbtn:hover, .routesw a:hover { color: var(--ink); }
+.fastbar { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px 10px 14px; margin: 0 0 14px; border-radius: 22px; background: var(--card-solid); border: 1px solid var(--line-strong); }
+.fastbar .fb-l { text-decoration: none; }
+.fastbar .fb-t { flex: 1; min-width: 0; font-size: 14px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fastcard { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 18px 22px; margin: 0 0 18px; text-decoration: none; color: inherit; box-shadow: 0 0 0 2px var(--lime) inset; }
+.fastcard h3 { font-size: 19px; letter-spacing: -.015em; }
+.fastcard p { margin: 4px 0 0; font-size: 14px; }
+@media (max-width: 700px) {
+  .fastcard { grid-template-columns: 1fr; gap: 8px; }
+  .fastcard > :last-child { display: none; }
+  .fastbar .fb-t { white-space: normal; flex-basis: 100%; order: 3; }
+}

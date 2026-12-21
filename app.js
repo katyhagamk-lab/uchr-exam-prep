@@ -241,6 +241,7 @@ function crumbs(h) {
   if (h === 'home' || h.indexOf('sync=') === 0) return '';
   if (h === 'topics') return home + L('#course', 'Курс') + C('Полная теория по темам');
   if (h === 'course') return home + C('Курс');
+  if (h === 'fast') return home + L('#course', 'Курс') + C('Быстрый маршрут');
   if (h.indexOf('c/') === 0) { const p = h.split('/'); const t = TBY[p[1]]; if (!t) return ''; if (!p[2]) return home + L('#course', 'Курс') + C(t.n + '. ' + t.short); return home + L('#course', 'Курс') + L('#c/' + t.id, t.n + '. ' + t.short) + C(p[2] === 'train' ? 'Тренажёр темы' : p[2] === 'leak' ? 'Слив по теме' : p[2] === 'case' ? 'Мини-кейс' : 'Урок ' + (+p[2] + 1)); }
   if (h.indexOf('drill/') === 0) { const d = DRILL.find(function (x) { return x[0] === h.slice(6); }); return home + L('#course', 'Курс') + C('Тренажёр: ' + (d ? d[1] : '')); }
   if (h.indexOf('mistakes') === 0) return home + C('Ошибки');
@@ -382,6 +383,12 @@ function sprintCard(where) {
         '<button type="button" class="chk" data-step="' + s.id + '" aria-pressed="' + on + '" aria-label="Шаг «' + s.title + '» выполнен"></button></li>';
     }).join('') + '</ol></section>';
 }
+function fastCard() {
+  const it = fastItems(); const nx = fastNext(it); const d = it.filter(function (f) { return f.done; }).length; const left = it.reduce(function (a, f) { return a + f.min; }, 0);
+  return (nx ? '<a class="card glow green now-card" href="' + nx.href + '"' + (nx.kind === 'exam' ? ' data-exmode="leak"' : '') + '><div class="head"><span class="chip lime">быстрый маршрут · ' + d + ' из ' + it.length + '</span>' + go() + '</div><div><h2>' + esc(fastLabel(nx)) + '</h2><p class="muted">' + esc(nx.t ? nx.t.short + ': ' + (nx.kind === 'leak' ? 'слив экзамена и прошлых лет' : nx.title.replace(/^Урок \d+ · /, '')) : nx.sub) + '</p></div><div class="row"><span class="muted" style="font-size:14px">только главные темы · осталось ≈ ' + hm(left) + '</span><span class="btn pri" aria-hidden="true">Продолжить ' + ico('arrow') + '</span></div></a>'
+    : '<div class="card glow green now-card"><h2>Быстрый маршрут пройден</h2><p class="muted">Дальше по желанию: темы части 2 в <a href="#course">«Курсе»</a>, утром <a href="#cheat">шпаргалка</a> и сон.</p></div>') +
+    '<p class="routesw"><a href="#fast">Весь маршрут</a> · главные темы: ' + fastTopics().map(function (t) { return t.short.toLowerCase(); }).join(', ') + ' · <button type="button" class="linkbtn" data-route="full">вести по всему курсу</button></p>';
+}
 function viewHome() {
   const p = courseProgress(); const nb = errCount(); const cur = curStep(); const cn = courseNext();
   const read = TOPICS.filter(function (t) { return S.read[t.id]; }).length;
@@ -389,8 +396,8 @@ function viewHome() {
   const zone = p >= 80 ? 'Уровень «8 и выше»' : p >= 60 ? 'Уровень «6 и выше»' : p >= 40 ? 'Уровень «4 и выше»' : 'Пока ниже порога 40%';
   return '<div class="view dash"><div class="col">' +
     '<div class="greet"><h1>Привет!<span>Экзамен по управлению человеческими ресурсами — 22 декабря, 13:00</span></h1></div>' +
-    (cn ? '<a class="card glow green now-card" href="' + cn.href + '"><div class="head"><span class="chip lime">курс · ' + coursePct() + '% пройдено</span>' + go() + '</div><div><h2>' + esc(cn.title) + '</h2><p class="muted">' + esc(cn.sub) + '</p></div><div class="row"><span class="muted" style="font-size:14px">короткая теория → сразу задания</span><span class="btn pri" aria-hidden="true">Продолжить ' + ico('arrow') + '</span></div></a>'
-      : '<div class="card glow green now-card"><h2>Курс пройден</h2><p class="muted">Последний круг: <a href="#exam">пробный экзамен</a>, <a href="#mistakes">ошибки</a>, <a href="#cheat">шпаргалка</a> и сон.</p></div>') +
+    (fastOn() ? fastCard() : (cn ? '<a class="card glow green now-card" href="' + cn.href + '"><div class="head"><span class="chip lime">курс · ' + coursePct() + '% пройдено</span>' + go() + '</div><div><h2>' + esc(cn.title) + '</h2><p class="muted">' + esc(cn.sub) + '</p></div><div class="row"><span class="muted" style="font-size:14px">короткая теория → сразу задания</span><span class="btn pri" aria-hidden="true">Продолжить ' + ico('arrow') + '</span></div></a>'
+      : '<div class="card glow green now-card"><h2>Курс пройден</h2><p class="muted">Последний круг: <a href="#exam">пробный экзамен</a>, <a href="#mistakes">ошибки</a>, <a href="#cheat">шпаргалка</a> и сон.</p></div>') + '<p class="routesw">Ведёт по всем 14 темам · <button type="button" class="linkbtn" data-route="fast">только главные темы</button></p>') +
     sprintCard('only-narrow') +
     '<section class="score" aria-label="Готовность">' +
       '<span class="label">' + ico('trend') + 'Готовность к экзамену</span>' +
@@ -869,6 +876,64 @@ function drillBest(tp) { const d = (S.drill || {})[tp] || {}; return d.best || 0
 const DRILL = [['single', 'Один ответ', '1 минута на экране · 1 балл'], ['multi', 'Несколько ответов', '1,5 минуты · 2 балла, одна ошибка или пропуск — 1 балл. Проверяй каждый вариант отдельно'], ['match', 'Соответствие', '3 минуты · 3 балла, каждая ошибка — минус балл. Понятия с определениями, авторы с моделями'], ['fill', 'Вписать термин', '1 минута · 1 балл. Краткий ответ словосочетанием: термин по определению']];
 const DRILL_GOAL = 8;
 function examBest(mode) { return (S.exams || []).filter(function (e) { return (e.mode || 'leak') === mode; }).reduce(function (m, e) { return Math.max(m, gradeOf(e.pct).n); }, 0); }
+/* ── Быстрый маршрут: только главные темы (часть 1 курса) ──
+   В каждой теме — только уроки, по разделам которых были задания слива экзамена или прошлых лет, потом слив по теме.
+   В конце — пробный экзамен «вариант другой группы» и «Ошибки». */
+function fastOn() { return S.route !== 'full'; }
+function fastTopics() { return courseOrder().filter(function (t) { return tierOf(t) === 1; }); }
+function hm(min) { min = Math.round(min); const h = Math.floor(min / 60), m = min % 60; return h ? h + ' ч' + (m ? ' ' + m + ' мин' : '') : m + ' мин'; }
+function fastItems() {
+  if (!S.fastT0) { S.fastT0 = Date.now(); save(); }
+  const out = [];
+  fastTopics().forEach(function (t) {
+    const sec = {}; leakOf(t).forEach(function (q) { const i = theoryFor(q); if (i != null) sec[i] = 1; });
+    courseSteps(t).forEach(function (x) {
+      if (!x.secs.some(function (i) { return sec[i]; })) return;
+      const d = stepDoneT(t, x);
+      out.push({ t: t, kind: 'step', href: '#c/' + t.id + '/' + x.k, n: x.k + 1, title: 'Урок ' + (x.k + 1) + ' · ' + x.title, sub: cut(t.sections[x.secs[0]].simple, 150), done: d, part: solved(x.qs) > 0, min: d ? 0 : Math.max(2, stepMin(t, x) - solved(x.qs)), cnt: x.qs.length ? solved(x.qs) + '/' + x.qs.length : '' });
+    });
+    const l = leakOf(t); if (!l.length) return;
+    // задания слива, которые стоят в уроках маршрута, решаются там — в оценку времени слива не входят
+    const inStep = {}; out.forEach(function (f) { if (f.t === t && f.kind === 'step' && !f.done) courseSteps(t)[f.n - 1].qs.forEach(function (q) { inStep[q.id] = 1; }); });
+    const left = l.filter(function (q) { const r = S.q[q.id]; return !(r && r.last) && !inStep[q.id]; });
+    const d = leakDone(t) && solved(l) > 0;
+    out.push({ t: t, kind: 'leak', href: '#c/' + t.id + '/leak', title: 'Слив по теме', sub: 'Задания слива экзамена и тестов прошлых лет по этой теме, с разбором. Задания из уроков уже засчитаны.', done: d, part: solved(l) > 0, min: d ? 0 : Math.max(1, Math.round(left.reduce(function (a, q) { return a + slotOf(q); }, 0) / 60)), cnt: solved(l) + '/' + l.length });
+  });
+  const ex = (S.exams || []).some(function (e) { return (e.mode || 'leak') === 'leak' && (e.ts || 0) >= S.fastT0; });
+  out.push({ kind: 'exam', href: '#exam', title: 'Пробный экзамен: вариант другой группы', sub: 'Все задания слива экзамена в том же порядке, у каждого своё время на экране, без возврата.', done: ex, min: ex ? 0 : examMin(LEAKQ), cnt: examBest('leak') ? 'лучшая ' + examBest('leak') + '/10' : '' });
+  const ne = errCount();
+  out.push({ kind: 'mist', href: '#mistakes', title: 'Ошибки: нужно исправить', sub: 'Перерешать всё, где была ошибка. Задание уходит в «Исправлено» после верного ответа.', done: ex && !ne, min: Math.min(40, ne * 1.5), cnt: ne ? ne + ' ' + plural(ne, 'задание', 'задания', 'заданий') : '' });
+  return out;
+}
+function fastNext(it, skip) { it = it || fastItems(); return it.find(function (f) { return !f.done && f.href !== skip; }) || null; }
+function fastLabel(f) { return f.t ? 'Тема ' + f.t.n + ' · ' + (f.kind === 'leak' ? 'слив по теме' : 'урок ' + f.n) : f.title; }
+function viewFast() {
+  const it = fastItems(); const nx = fastNext(it); const d = it.filter(function (f) { return f.done; }).length;
+  const left = it.reduce(function (a, f) { return a + f.min; }, 0); const pct = Math.round(d / it.length * 100);
+  const row = function (f, n) { return '<a class="lrow2' + (f.done ? ' done' : '') + (nx === f ? ' now' : '') + '" href="' + f.href + '"' + (f.kind === 'exam' ? ' data-exmode="leak"' : '') + '><span class="st ' + lstate(f.done, f.part) + '">' + (f.done ? ico('check') : n) + '</span><div><h4>' + esc(f.title) + '</h4>' + (f.sub ? '<p>' + esc(f.sub) + '</p>' : '') + '</div><div class="meta">' + (f.cnt ? '<span class="chip">' + f.cnt + '</span>' : '') + (f.done ? '' : '<span class="chip">≈' + hm(f.min) + '</span>') + '</div></a>'; };
+  const others = courseOrder().filter(function (t) { return tierOf(t) !== 1; });
+  return '<div class="view fcourse"><div class="pagehead"><div><div class="kick">Быстрый маршрут</div><h1>Только главные темы</h1><p class="lead">' + fastTopics().length + ' ' + plural(fastTopics().length, 'тема', 'темы', 'тем') + ', по которым больше всего заданий в сливе экзамена и в тестах прошлых лет. В каждой — только уроки, про которые спрашивали, потом слив по теме. В конце — пробный экзамен и ошибки.</p>' +
+      (nx ? '<a class="btn pri" href="' + nx.href + '"' + (nx.kind === 'exam' ? ' data-exmode="leak"' : '') + '>Продолжить: ' + esc(fastLabel(nx)) + ' ' + ico('arrow') + '</a><p class="faint" style="margin:10px 0 0;font-size:13.5px">осталось ≈ ' + hm(left) + '</p>' : '<p class="lead"><b>Маршрут пройден.</b> Если есть время — темы части 2 в «Курсе», утром «Шпаргалка».</p>') + '</div>' +
+      '<div class="pcount"><span class="thin">' + pct + '</span><small>%</small><em>маршрута пройдено</em></div></div>' +
+    fastTopics().map(function (t) {
+      const ti = it.filter(function (f) { return f.t === t; }); const dn = ti.filter(function (f) { return f.done; }).length;
+      let k = 0;
+      return '<div class="sechead"><div><span class="chip lime">тема ' + t.n + '</span><h2>' + esc(t.title) + '</h2></div><span class="faint">' + dn + ' из ' + ti.length + '</span></div><div class="llist">' + ti.map(function (f) { return row(f, f.kind === 'leak' ? ico('leak') : ++k); }).join('') + '</div>';
+    }).join('') +
+    '<div class="sechead"><div><span class="chip">финиш</span><h2>Проверка и ошибки</h2></div></div><div class="llist">' + it.filter(function (f) { return !f.t; }).map(function (f, i) { return row(f, i ? ico('redo') : ico('exam')); }).join('') + '</div>' +
+    '<p class="faint" style="margin:18px 4px 0;font-size:13.5px">Остальные темы (' + others.map(function (t) { return t.short.toLowerCase(); }).join(', ') + ') — в разделе <a href="#course">«Курс»</a>, если останется время.</p></div>';
+}
+function fastBar(h) {
+  if (!fastOn()) return '';
+  const it = fastItems(); const i = it.findIndex(function (f) { return f.href === '#' + h; }); if (i < 0) return '';
+  const cur = it[i]; const nx = fastNext(it, cur.href); const d = it.filter(function (f) { return f.done; }).length;
+  return '<div class="fastbar"><a class="fb-l" href="#fast"><span class="chip lime">быстрый маршрут · ' + d + ' из ' + it.length + '</span></a><span class="fb-t">' + (nx ? 'Дальше: ' + esc(fastLabel(nx)) : 'Это последний шаг маршрута') + '</span>' + (nx ? '<a class="btn sm' + (cur.done ? ' pri' : '') + '" href="' + nx.href + '"' + (nx.kind === 'exam' ? ' data-exmode="leak"' : '') + '>' + (cur.done ? 'Дальше' : 'Перейти') + ' ' + ico('arrow') + '</a>' : '') + '</div>';
+}
+document.addEventListener('click', function (e) {
+  const a = e.target.closest && e.target.closest('[data-exmode]'); if (a) { S.exPref = { mode: a.dataset.exmode, strict: (S.exPref || {}).strict !== false }; save(); }
+  const r = e.target.closest && e.target.closest('[data-route]'); if (r) { S.route = r.dataset.route; save(); const y = scrollY; route(); window.scrollTo(0, y); }
+});
+
 function viewCourse() {
   const nx = courseNext(); const L = lessonsDone(); const CO = courseOrder();
   const card = function (t) {
@@ -888,6 +953,7 @@ function viewCourse() {
   return '<div class="view fcourse"><div class="pagehead"><div><h1>Курс подготовки</h1><p class="lead">14 тем в трёх частях: сначала то, что чаще всего было в сливах. Урок — это схема и «Главное», сразу 1–3 задания на него. Длинный текст свёрнут, открывай, если непонятно. После уроков — слив по теме и тренажёр.</p>' +
       (nx ? '<a class="btn pri" href="' + nx.href + '">Продолжить: ' + esc(nx.title) + ' ' + ico('arrow') + '</a>' : '<p class="lead"><b>Курс пройден.</b> Дальше — пробный экзамен и «Ошибки».</p>') + '</div>' +
       '<div class="pcount"><span class="thin">' + L.d + '</span><small>/' + L.a + '</small><em>уроков пройдено</em></div></div>' +
+    (function () { const it = fastItems(); const fn = fastNext(it); const d = it.filter(function (f) { return f.done; }).length; return '<a class="card fastcard" href="#fast"><span class="chip lime">мало времени</span><div><h3>Быстрый маршрут: только главные темы</h3><p class="muted">' + fastTopics().map(function (t) { return t.short; }).join(' · ') + '. Только уроки, про которые спрашивали в сливах, и слив по теме. Пройдено ' + d + ' из ' + it.length + (fn ? ', осталось ≈ ' + hm(it.reduce(function (a, f) { return a + f.min; }, 0)) : '') + '.</p></div>' + go() + '</a>'; })() +
     TIERS.map(function (tr) {
       const ts = CO.filter(function (t) { return tierOf(t) === tr[0]; }); const dn = ts.filter(function (t) { return topicCourse(t).all; }).length;
       return '<div class="sechead"><div><span class="chip ' + (tr[0] === 1 ? 'lime' : '') + '">' + tr[1] + '</span><h2>' + tr[2] + '</h2><p class="muted">' + tr[3] + '</p></div><span class="faint">' + dn + ' из ' + ts.length + '</span></div>' + ts.map(card).join('');
@@ -1141,7 +1207,7 @@ function finishExam() {
   let score = 0, max = 0;
   EX.qs.forEach(function (q) { max += q.pts; const r = EX.ans[q.id]; if (r) { score += r.score; record(q, !!r.ok); } });
   const pct = Math.round(score / max * 100);
-  S.exams.push({ date: new Date().toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), score: score, max: max, pct: pct, mode: EX.mode, min: Math.min(45, Math.round((Date.now() - EX.t0) / 60000)), timeout: !!EX.timeout });
+  S.exams.push({ date: new Date().toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), score: score, max: max, pct: pct, mode: EX.mode, ts: Date.now(), min: Math.min(45, Math.round((Date.now() - EX.t0) / 60000)), timeout: !!EX.timeout });
   S.exam = null; aiSync();
   EX.result = { score: score, max: max, pct: pct, rec: S.exams.length - 1, min: S.exams[S.exams.length - 1].min };
   save(); paintNav('exam'); paintRail(null); showResult();
@@ -1269,6 +1335,7 @@ function route() {
   if (h === 'home') { html = viewHome(); bind = bindHome; nav = 'home'; }
   else if (h === 'topics') { html = viewTopicsList(); nav = 'course'; }
   else if (h === 'course') { html = viewCourse(); bind = bindCourse; nav = 'course'; }
+  else if (h === 'fast') { html = viewFast(); nav = 'course'; }
   else if (h.indexOf('drill/') === 0 && DRILL.some(function (x) { return x[0] === h.slice(6); })) { const tp = h.slice(6); html = viewDrill(tp); bind = function () { bindDrill(tp); }; nav = 'course'; }
   else if (h.indexOf('c/') === 0) {
     const p = h.split('/'); const t = TBY[p[1]]; if (!t) { location.hash = '#course'; return; }
@@ -1308,6 +1375,7 @@ function route() {
   else { location.hash = '#home'; return; }
   curNav = nav; curSide = side; paintNav(nav); paintRail(side);
   const cr = crumbs(h); if (cr) html = html.replace('<div class="view">', '<div class="view"><nav class="crumbs" aria-label="Путь">' + cr + '</nav>');
+  const fb = fastBar(h); if (fb) html = html.replace(/(<div class="view[^"]*">(?:<nav class="crumbs"[^]*?<\/nav>)?)/, '$1' + fb);
   main.innerHTML = html; if (bind) bind();
   hubSum();
   if (!(h.indexOf('t/') === 0 && /\/s\d+$/.test(h))) window.scrollTo(0, 0);
